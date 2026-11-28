@@ -1,0 +1,6 @@
+{
+  "name": "Warmspoon",
+  "description": "Illustrated digital cookbooks for whatever sounds good. PDFs to keep, no subscription.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,224 @@
+You are a senior front-end engineer. Build a pixel-faithful replica of an editorial e-commerce homepage for "illustrated digital cookbooks" (PDF products). Follow every number below exactly. Do not "improve", restyle, or add anything that is not specified.
+
+==================================================
+1. STACK & FILE STRUCTURE
+==================================================
+- React 18 + TypeScript + Vite, single-page app with simple client-side routing (react-router).
+- Styling: ONE global stylesheet (src/styles.css) with CSS custom properties and plain class names exactly as written below. NO Tailwind, NO UI libraries, NO CSS-in-JS, NO icon libraries (inline SVG only).
+- Put ALL editable content in src/config.ts (brand name, announcement bar, nav links, hero copy, categories, products, bundles, free-book block, FAQ, footer text, colors for cover placeholders). Components read from config only, so I can change content later without touching components.
+- Components: AnnounceBar, Header, MobileNav, Hero, ShopSection (CategoryChips, SortSelect, ProductCard, MobileBundleCard), PhonePreview, Bundles, FreeBook, FAQ, Footer, BagDrawer, PreviewModal, Toast, CoverArt.
+- No external image URLs. Product covers and other artwork must be rendered by a <CoverArt> component (see section 5). If config has an optional `coverSrc` for a product, render that <img> instead, so I can swap in real images later.
+
+==================================================
+2. DESIGN TOKENS (put in :root)
+==================================================
+--paper:#fffcf5; --white:#fff; --ink:#322b27; --muted:#72655d; --red:#c43b2d; --red-dark:#a72e23; --butter:#f5dfa2; --line:#e6dfd3; --radius:10px
+Extra colors used on homepage:
+- cream card background: #faf3e3
+- sage hero arch: #e5eadc
+- phone-section background: #f3eee2
+- bundle card 1 background: #ebe9dc, border #dedbcf
+- bundle card 2 background: #e5eadf, border #d8dfd1
+- free-book panel background: #eee9dc
+- dark green (inputs text/focus): #254638
+- free-book eyebrow: #8e4536
+- free-book small text: #576457 / #556154
+- input border: #9f9b89 (outline button) and #9b9d8d (email input); input bg #fffdf5
+- phone body: #343b31, border #53594b, speaker #171c16, home bar #c4c8be
+- bundle copy text: #55594b
+Fonts (two families, both only weight 400 is loaded):
+- --serif: use Google Font "Instrument Serif" (fallback Georgia, serif). Light, high-contrast editorial serif. Used for h1, h2, h3, brand, prices in bundle titles.
+- --sans: use Google Font "DM Sans" (fallback Arial, sans-serif), weights 100-900 variable. Used for body, nav, buttons, labels.
+(These are the closest substitutes. Keep both names behind CSS variables so I can swap fonts in one line.)
+
+==================================================
+3. GLOBAL / BASE RULES
+==================================================
+- *{box-sizing:border-box}
+- html{scroll-behavior:smooth; scroll-padding-top:106px}
+- body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased}
+- a{color:inherit; text-decoration:none}; img{max-width:100%; display:block}; button{background:none; border:0; font:inherit; color:inherit; cursor:pointer}; h1,h2,h3,p{margin:0}; h1,h2,h3{font-weight:400; overflow-wrap:anywhere}
+- h1,h2{font-family:var(--serif); line-height:1.03; letter-spacing:-.055em}
+- p{color:var(--muted)}
+- :focus-visible{outline:3px solid #1763a6; outline-offset:5px}
+- .wrap{max-width:1320px; margin-inline:auto; padding-inline:48px} (32px at max-width:1100px; 22px at max-width:760px; 17px at max-width:370px)
+- .eyebrow{font-size:.75rem; font-weight:700; letter-spacing:.15em; text-transform:uppercase; display:block}
+- .btn: display:inline-flex; min-height:50px; align-items:center; justify-content:center; gap:14px; border-radius:6px; padding:13px 23px; font-size:.9375rem; font-weight:600; line-height:1.3; background:var(--red); color:#fff; border:1px solid var(--red); transition:background .2s, transform .2s. Hover: background var(--red-dark); transform:translateY(-2px).
+- .btn.outline: transparent background, border-color #9f9b89, color var(--ink), font-weight:500. Hover background #f1eadf.
+- .text-link: inline-flex; gap:9px; align-items:center; border-bottom:1px solid currentColor; padding-block:8px; font-size:.9375rem; font-weight:600
+- .icon: 21x21; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0
+- Icon SVG paths (viewBox 0 0 24 24):
+  bag: M5 7h14l1 14H4L5 7Zm3 0V5a4 4 0 0 1 8 0v2
+  menu: M4 6h16M4 12h16M4 18h16
+  arrow: M4 12h16M13 5l7 7-7 7
+- Skip link: position fixed; left:12px; top:-80px; z-index:200; white background; padding:12px; on focus top:12px.
+- prefers-reduced-motion: disable all animations/transitions and transforms on hover.
+
+==================================================
+4. PAGE SECTIONS (desktop first, in page order)
+==================================================
+
+4.1 ANNOUNCEMENT BAR
+- Full-width red (#c43b2d) bar, text color #fff4e5, flex, center, gap:13px, min-height:32px, padding:7px 16px, flex-wrap:wrap, line-height:1.4.
+- Font-size .6875rem (11px), weight 600, letter-spacing .065em, uppercase text.
+- Content: "ILLUSTRATED DIGITAL COOKBOOKS" · "✳" (font-size .78rem, letter-spacing .04em) · link "PDFs to keep · No subscription" (underline, text-underline-offset:3px, weight 400).
+
+4.2 HEADER (sticky)
+- position:sticky; top:0; z-index:30; background:rgba(255,252,245,.97); border-bottom:1px solid var(--line); backdrop-filter:blur(16px).
+- Inner row (.nav-row): flex, space-between, align center, gap:25px, padding-block:18px, min-height:82px, flex-wrap:wrap.
+- Brand: "Simmerette" + <sup>✳</sup>. Color var(--red); serif; font-size:2.55rem; font-weight:700 (synthesized bold is intended); letter-spacing:-.07em; line-height:1. sup: sans, .7rem, vertical-align:top, margin-left:4px.
+- Main nav (desktop): gap:30px; font-size:.875rem; links: "The cookbooks", "Look inside", "The whole collection". Each link padding:13px 0, position relative, with ::after underline: absolute, bottom:7px, left:0, right:100%, height:1px, red; on hover right:0; transition right .2s.
+- Right side: margin-left:auto; flex; gap:15px. Bag button: flex, gap 8px, min-height 44px, .875rem, shows bag icon + "Bag" + a 22x22 circle badge (border 1px var(--line), radius 50%, font .6875rem) with the item count (starts 0). Hamburger button hidden on desktop.
+- Mobile nav (dropdown under header): hidden by default; when open display:flex column; border-top 1px var(--line); padding:8px 24px 16px; links padding:11px 0; links: The cookbooks, Look inside, The whole collection, Good to know.
+
+4.3 HERO
+- <section class="wrap polished-hero">: grid, columns .9fr 1.1fr, align-items:center, gap:64px, padding-block:46px 60px.
+- Left copy: h1 with two lines: "From saved." <br> "To <em>served.</em>". font-size:clamp(4.2rem,7.1vw,6.6rem); line-height:.98; letter-spacing:-.045em. The <em> is red, weight 400, keeps default italic.
+- Paragraph: "Illustrated cookbooks for whatever sounds good." font-size 1.06rem; line-height 1.6; max-width:330px; margin:24px 0 28px.
+- Button .btn: "Explore the cookbooks" + arrow icon, scrolls to #shop.
+- Right: a link block ".hero-books": position:relative; width:100%; aspect-ratio:1.2; isolation:isolate.
+  - ::before arch: position absolute; inset:4% 2% 4% 3%; border-radius:48% 48% 6px 6px; background:#e5eadc; z-index:-1.
+  - Three book covers (CoverArt, 1122:1402 ratio), absolutely positioned, border-radius:2px, box-shadow:1px 2px 1px rgba(48,44,35,.125), 8px 16px 25px rgba(48,44,35,.11); transition transform .45s ease:
+    • back = "Weeknight Wins": width:40%; top:17%; left:1%; transform:rotate(-11deg)
+    • front = "Pasta, Please.": width:50%; top:3%; left:27%; transform:rotate(5deg); z-index:2
+    • side = "Sweet Little Treats": width:33%; right:0; bottom:2%; transform:rotate(13deg); z-index:3
+  - On hover of the container: front cover transform:rotate(2deg) translateY(-4px).
+
+4.4 SHOP SECTION (#shop)
+- <section class="wrap section">: border-top:1px solid var(--line); padding-top:50px; padding-bottom:76px.
+- Head: h2 "Find your craving." font-size:clamp(2.6rem,4.4vw,4rem); line-height:1.05; margin-bottom:24px.
+- Tools row (.catalog-tools): flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:25px.
+  - Category chips (left, flex:1, overflow-x:auto, hidden scrollbar, gap:21px): "All cookbooks", "Quick dinners", "Pasta", "High protein", "Steak", "Sushi", "Smoothies", "Desserts". Each chip: no background, no border, no radius, padding:9px 0, min-height:44px, font-size:.83rem, color var(--muted), white-space:nowrap. Active chip: color var(--red) and box-shadow:inset 0 -2px var(--red) (red underline). aria-pressed on each.
+  - Sort (right): visually hidden label "Sort cookbooks" + native <select> font-size:.75rem, max-width:130px, padding:10px 2px, color var(--ink), options: "Our picks", "Price: low to high", "Price: high to low".
+- Visually hidden live region: "{n} cookbooks".
+- Product grid: display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:38px 25px.
+- Product card: 
+  - Image box: aspect-ratio:1122/1402; background:#faf3e3; border-radius:3px; overflow:hidden; the cover fills the box completely (object-fit:contain, width/height 100%, NO padding, NO rotation, NO shadow, NO hover zoom). The whole box is a link.
+  - Info: padding-top:15px; title row flex, align-items:baseline, justify-content:space-between, gap:16px, no wrap. Title h3: serif, font-size:1.55rem, line-height:1.15, letter-spacing:-.018em. Price: .95rem, weight 400, no wrap.
+  - Nothing else in the card (no badge, no button, no description).
+- Products in default order (title / price / filter category):
+  1 Pasta, Please. / $12 / Pasta
+  2 Weeknight Wins / $12 / Quick dinners
+  3 Protein, Made Easy / $14 / High protein
+  4 Steak Night In / $14 / Steak
+  5 Roll With It / $12 / Sushi
+  6 Sip Something Good / $9 / Smoothies
+  7 Sweet Little Treats / $12 / Desserts
+- Mobile-only extra card (display:none above 760px) placed right after product 3, spanning the full grid row: "The Everyday Edit" bundle card (see 4.6 mobile variant).
+
+4.5 PHONE PREVIEW (#how-it-works)
+- Full-width section: background:#f3eee2; border-block:1px solid var(--line); padding-block:70px.
+- Inner .wrap grid: 1fr 1fr; align-items:center; gap:70px.
+- Left (justify-self:center): h2 "Your cookbook.<br>On your phone." font-size:clamp(3.4rem,5.2vw,5rem); line-height:1.02; letter-spacing:-.035em; margin-bottom:30px. Below it an .btn.outline: "Take a look inside ↗" (opens PreviewModal).
+- Right: phone mockup button (whole thing clickable, opens PreviewModal):
+  - width:min(100%,380px); padding:24px 10px 22px; background:#343b31; border:2px solid #53594b; border-radius:40px; box-shadow:1px 2px #2a2d27, 14px 24px 35px rgba(53,57,45,.1); transform:rotate(3deg); transition transform .35s; hover rotate(0).
+  - Speaker pill: absolute top:10px left:42% width:16% height:5px background:#171c16 radius 10px. Home bar: absolute bottom:10px left:36% width:28% height:4px background:#c4c8be radius 10px.
+  - Screen: border-radius:20px; background:var(--paper); aspect ratio 1080:1980 (portrait). Render a mock recipe page inside it with HTML/CSS (no image): tiny header row "SIMMERETTE✳" left and "TASTE SAMPLE" right (tiny letterspaced caps), a small red eyebrow line, serif title "Creamy Tomato Rigatoni", muted subtitle, a thin pale-green info bar with 3 small stats, a circular food illustration placeholder next to a small ingredients image placeholder, then a heading "What you need" and a two-column ingredient list (names left, amounts right), tiny footer "Contents".
+
+4.6 BUNDLES ("Good together.")
+- <section class="wrap section"> padding-block:76px 0. h2 "Good together." (same size as the shop h2), margin-bottom:24px.
+- Grid: columns 1.08fr 1fr; gap:24px.
+- Card base: background by card, border:1px solid, border-radius:6px; overflow:hidden. Art link on top, copy below.
+- Art area: display:flex; justify-content:center; align-items:center; padding:36px 30px 27px; height:340px; gap:14px.
+  • Card 1 "The Everyday Edit" (background #ebe9dc): three covers (Pasta, Weeknight, Protein), each height:100%; width:auto; max-width:29%; filter:drop-shadow(3px 8px 5px rgba(41,40,32,.16)); transition transform .3s. Transforms: 1st rotate(-7deg) translateY(9px); 2nd translateY(-6px); 3rd rotate(7deg) translateY(9px). On hover the 2nd goes translateY(-12px).
+  • Card 2 "The Whole Kitchen" (background #e5eadf): CSS grid 4 columns × 2 rows, gap:12px, padding:24px 46px; all 7 covers; each cover height:100%, width:100%, max-height:140px; the 5th cover sits in column 1 (start of row 2); every even-numbered cover rotate(3deg).
+- Copy block: padding:24px 30px 26px; border-top:1px solid rgba(142,150,120,.17).
+  - Title row: flex, align-items:baseline, space-between, gap:16px. h3 serif 2.3rem, line-height:1.04, letter-spacing:-.025em. Price: sans, 1.6rem, weight 500.
+  - Description p: .87rem; line-height:1.6; margin:12px 0 20px; color #55594b.
+  - Bottom row: flex, space-between, align center, .78rem. Left text, right a .text-link "Explore" + arrow icon (font-size .85rem, min-height:44px).
+- Content:
+  • The Everyday Edit — $29 — "Pasta nights. Quick dinners. Protein made easy." — "3 books · Save $9"
+  • The Whole Kitchen — $49 — "All seven cookbooks. Every kind of craving." — "7 books · Save $36"
+- Mobile variant card (≤760px only, shown in the product grid after product 3): background #e9ecdf; border:1px solid #dce0d1; radius 5px; inner link is a grid with columns 42% / 1fr, gap:22px, padding:22px 18px. Left: 3 overlapping covers (height 116px container; first rotate(-9deg) margin-right:-18px; last rotate(9deg) margin-left:-18px; middle on top). Right: h3 "The Everyday Edit" serif 1.7rem line-height 1.08; p ".78rem": "3 books · <strong>$29</strong> <s>$38</s>"; then "Explore the bundle →" .72rem.
+
+4.7 FREE COOKBOOK BLOCK (#free-cookbook)
+- <section class="wrap">: padding-block:30px 70px.
+- Panel: display:grid; grid-template-columns:minmax(230px,.85fr) minmax(0,1.15fr); align-items:center; gap:70px; padding:64px; background:#eee9dc.
+- Left: link with a portrait cover (1024:1536 ratio) max-width:340px; margin:auto; box-shadow:0 14px 25px rgba(59,41,29,.08); transform:rotate(-3deg). Placeholder art: "A Little Taste of Simmerette" cover via CoverArt.
+- Right copy:
+  • Eyebrow: "A LITTLE SOMETHING FROM OUR KITCHEN" — 11px; color #8e4536; letter-spacing:.13em; line-height:1.6; margin-bottom:16px.
+  • h2: "A little taste,<br>on us." — serif; font-size:clamp(42px,4.7vw,66px); line-height:1.03; letter-spacing:-.045em; margin:0 0 24px.
+  • Intro: 17px; line-height:1.7; max-width:490px; margin-bottom:17px; text: "Meet your next “I made that.” Get <em>A Little Taste of Simmerette</em>, with 10 complete recipes from across our collection." (em is NOT italic here, font-style:normal).
+  • Details: 13px; line-height:1.6; color #576457; margin-bottom:26px; "Pictured ingredients. Illustrated steps. A PDF to keep."
+  • Form: label "Email address" (13px, weight 600, margin-bottom:8px, display block). Fields column, gap:9px: input (min-height:52px; width:100%; border:1px solid #9b9d8d; radius:3px; background:#fffdf5; color:#254638; padding:13px 15px; font-size:16px; placeholder "you@example.com"; type email; required) and a full-width .btn (min-height:52px; justify-content:space-between; text-align:left; font-size:14px) "Send me the free cookbook ↗". Include a visually-hidden honeypot field. Focus outline on input: 2px solid #254638, offset 4px.
+  • Consent: 11px; line-height:1.6; color #556154; margin:11px 0; "By signing up, you’ll get the free cookbook, plus occasional Simmerette recipes and offers. Unsubscribe anytime. Privacy." ("Privacy" underlined, offset 2px).
+  • Status line (aria-live polite) below, 13px, color #943325 for errors; after a successful fake submit show a success box: background #f8f5eb; border-top:2px solid #526949; padding:22px 20px; serif h3 30px.
+  • Link: "See the ten recipes ↗" — inline-flex; gap:10px; min-height:44px; margin-top:12px; 13px; underline, text-underline-offset:5px.
+
+4.8 FAQ (#faq)
+- <section class="wrap section">: grid 1fr 1.2fr; gap:100px; padding-block:65px.
+- Left: h2 "Good to know." font-size:3rem; line-height:1.08; max-width:360px; margin-top:15px. It fades in on scroll (opacity 0→1, translateY(18px→0), .65s ease) with IntersectionObserver.
+- Right: list of <details>. Each: border-bottom:1px solid var(--line). Summary: flex; space-between; align center; gap:15px; padding:22px 0; font-size:.9375rem; weight 500; min-height:60px; cursor:pointer; hide default marker; ::after "+" (1.3rem, weight 400), when [open] "−". Answer p: font-size:.875rem; padding:0 26px 20px 0; line-height:1.7.
+- Questions (answers are editable in config; write short realistic answers about: digital PDF not physical; download from order page + email link; phone/print; preview before buying via "Take a look inside"; beginner-friendliness; what a bundle includes; dietary/nutrition notes; order help/refund):
+  1 Is this a physical book or a download?
+  2 How do I get my cookbook after buying?
+  3 Can I use it on my phone or print it?
+  4 Can I see the recipes before I buy?
+  5 Are the cookbooks suitable for beginners?
+  6 What do I get in a bundle?
+  7 What about dietary needs and nutrition?
+  8 What if I need help with my order?
+
+4.9 FOOTER
+- <footer>: border-top:1px solid var(--line); padding-block:45px 25px. 
+- Top row: flex; space-between; align-items:start; gap:32px; margin-bottom:42px.
+  • Left: brand (same style as header brand) + p ".8125rem" margin-top:14px "For the joy of “I made that.”"
+  • Right: two columns, gap:55px, each grid gap:12px, font-size:.8125rem. Column heading (strong): .7rem; letter-spacing:.12em; uppercase; color var(--muted); margin-bottom:5px.
+    "Come hungry": The cookbooks, The whole collection, Look inside, A little taste, free
+    "Good to know": Your questions, Download help, Privacy, About the cookbooks
+- Bottom bar: border-top:1px solid var(--line); padding-top:22px; flex; space-between; gap:18px; font-size:.6875rem; color var(--muted); line-height:1.7. Left "© 2026 Simmerette." Right (max-width:590px) "Digital PDFs · AI-created illustrations · No physical books".
+
+==================================================
+5. <CoverArt> PLACEHOLDER COMPONENT
+==================================================
+Because real artwork is not available, render each cookbook cover as a CSS/SVG poster at exactly 1122:1402 ratio, background #faf3e3 (cream), no border:
+- Very small letterspaced caps "SIMMERETTE" centered at the top (about 2.2% of cover width font-size, color the same as the title).
+- Big serif title (centered, 2 lines, line-height .92, letter-spacing -.03em, size ≈ 17% of cover width), title color per product from config (approximate): Pasta, Please. #c43b2d · Weeknight Wins #b9892a · Protein, Made Easy #7a2e3f · Steak Night In #a8322d · Roll With It #1f4e79 · Sip Something Good #d1364a · Sweet Little Treats #c43b2d.
+- Below the title, a large round "plate" illustration made with layered radial gradients in a color family that suits the dish, with a soft shadow, occupying the lower ~55% of the poster. Optional subtle checkered linen strip (repeating-linear-gradient) at the bottom.
+- Size everything in % or cqw units so it scales with the container.
+- Props: {title, titleColor, plateColors, coverSrc?}. If coverSrc exists render <img src=coverSrc> instead.
+The free-book cover is portrait 1024:1536, same style, title "A Little Taste of Simmerette".
+
+==================================================
+6. RESPONSIVE BEHAVIOR (exact breakpoints)
+==================================================
+≤1100px: .wrap padding-inline 32px; main nav gap 22px.
+≤1050px: hero gap 30px, padding-block 35px 45px, h1 5rem; catalog tools stack (chips full width, sort aligned right); product grid gap 32px 20px; phone section gap 40px, h2 3.5rem, phone width min(100%,340px); bundle art height 285px; free-book panel padding 42px, gap 45px; FAQ gap 50px.
+≤760px:
+ - Announce bar: font-size ~.58rem, letter-spacing .045em, text centered, wrapping allowed, min-height 44px.
+ - Header: nav-row min-height 67px padding-block 14px; brand 2.15rem; main nav hidden; hamburger visible (44px round); "Bag" label hidden (icon + count only, count without border).
+ - Hero: single column, text centered; h1 clamp(3.7rem,13vw,5.3rem), line-height .99; p max-width 280px centered, font .95rem; button font .85rem min-height 48px; books container max-width 460px centered.
+ - Shop: section padding-block 46px (top 38px), h2 2.8rem; chips gap 23px, font .8rem; product grid 2 columns gap 29px 17px; image box aspect-ratio 2/3; title 1.4rem; price .9rem; inject the mobile bundle card after product 3.
+ - Phone section: single column, centered, padding-block 42px 48px, h2 3.3rem, phone width min(100% - 18px,330px), radius 33px, padding 23px 8px 20px, rotate(2deg).
+ - Bundles: single column gap 22px; art height 280px (Whole Kitchen 260px, padding 22px 36px); copy padding 22px; title 2rem; price 1.4rem.
+ - Free book: single column, gap 35px, padding 36px 23px 30px, art max-width 215px, h2 45px, intro 16px, consent 12px.
+ - FAQ: single column, gap 20px, h2 2.5rem, summary .87rem.
+ - Footer: top row becomes a column (gap 28px), links gap 60px, bottom bar column (gap 12px, font .65rem); footer links min-height 44px.
+≤480px: product grid becomes 1 column (gap 30px), image box aspect-ratio 4/5, title 1.7rem, price 1rem.
+≤370px: h1 3.7rem; shop h2 2.5rem; wrap padding 17px.
+
+==================================================
+7. INTERACTIONS & STATE
+==================================================
+- Category chips filter the product grid (mapping in 4.4). "All cookbooks" shows all 7. Update the hidden count text. Sort select: "Our picks" = original order, low→high and high→low by price (stable).
+- Bag button opens BagDrawer (native <dialog> element, showModal). Drawer: fixed to the right, height 100dvh, width min(100%,470px), no radius, border 0; slide-in animation (translateX 100% → 0, .25s ease-out); backdrop rgba(38,28,24,.5) with blur(5px). Header row with title "Your bag" (serif 1.7rem) and a close "×" button. Empty state: centered, 42px red bag icon, serif 1.9rem "Your bag is empty", short muted text, a .btn to close and go to #shop. Body padding 22px 25px; line items as grid 65px / 1fr, gap 16px; footer with subtotal row and a .btn.wide "Checkout (preview)". Cart is local React state only; bag badge shows count.
+- "Take a look inside" and the phone mockup open PreviewModal (native <dialog>): max-width min(780px, 100% - 32px); border 1px var(--line); radius 14px; background var(--paper); box-shadow 0 30px 120px rgba(0,0,0,.27); open animation (translateY(15px) scale(.98) → none, .25s). Contents: header "Pasta, Please." sample, 3 tabs (Cover / Ingredients / Steps) with red 2px underline on the active tab, and a simple mock recipe page. Close with ×, Esc, or backdrop click.
+- Toast: fixed; bottom:28px; left:50%; transform:translateX(-50%); background var(--ink); color #fff; padding:13px 22px; radius:7px; font-size:.8125rem; opacity 0 → 1 with 20px translate transition .2s; auto-hide after ~2.5s; role="status".
+- Nav links with hash (#shop, #how-it-works, #bundles, #faq) smooth-scroll to sections; mobile menu closes after click; hamburger toggles aria-expanded.
+- Routing: "/" home (everything above); "/cookbooks/:slug", "/bundles/:slug", "/free-cookbook", "/help", "/privacy", "/preview-details" can be minimal placeholder pages using the same header/footer (a heading in serif + one paragraph). Do NOT design full product pages yet.
+
+==================================================
+8. ACCESSIBILITY
+==================================================
+- Skip link to #main; landmark elements (header, nav aria-label, main id="main" tabindex="-1", footer).
+- All images/CoverArt have meaningful aria-label or alt; decorative ones aria-hidden.
+- Buttons ≥44px touch target where specified; chips use aria-pressed; FAQ uses native details/summary; dialogs use native <dialog> with aria-labelledby.
+- Visible focus ring as specified in section 3.
+
+==================================================
+9. QUALITY RULES
+==================================================
+- Reproduce spacing, font sizes, letter-spacing, radii, shadows, rotations and colors EXACTLY as specified. If a value is not specified, choose the most minimal option consistent with a calm, editorial, cream-paper look; do not add gradients, glass effects, emojis, extra icons, or extra sections.
+- Overall look: warm cream background, one strong red accent, thin hairline borders, light serif display type with tight tracking, lots of whitespace, soft sage and cream panels, slightly rotated objects, small uppercase letterspaced labels.
+- Keep code clean and commented where a value maps to a design token, so I can edit it later.
+- When finished, list the files you created and tell me exactly which lines/fields in config.ts to edit to change: brand name, colors, product names/prices, bundle contents, FAQ text, and images.

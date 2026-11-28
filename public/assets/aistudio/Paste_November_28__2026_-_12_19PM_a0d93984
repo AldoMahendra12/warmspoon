@@ -1,0 +1,160 @@
+REDESIGN the existing Warmspoon project with a completely NEW visual identity and NEW copy. Keep: the tech stack (React + TS + Vite), routing, cart/bag state, dialogs, config.ts-driven content, and <PolicyPage>. REPLACE: the entire visual layer (stylesheet), layouts and all copy. Do not reuse the old red/sage look, old headlines or old product names. Nothing from the previous Simmerette-style design should remain. Follow every value below.
+
+==================================================
+1. BRAND CONCEPT: "THE RECIPE BOX"
+==================================================
+Warmspoon sells small, illustrated PDF cookbooks. The feel is a friendly kitchen notebook: cream paper, navy ink, handwritten margin notes, stitched (dashed) borders, washi tape, little stamps. Warm, calm, playful but tidy. Voice: short sentences, friendly, a little witty, never salesy. Tagline: "Little cookbooks for big appetites." Hero line: "Slow down. Stir something good."
+
+==================================================
+2. DESIGN TOKENS (:root)
+==================================================
+--cream:#fbf6ea (page background)
+--cream-2:#f4ecd8 (panels, alt sections)
+--paper:#fffdf7 (cards, inputs)
+--navy:#0f3473 (primary accent, buttons, links, logo color)
+--navy-deep:#0a2556 (hover, footer, dark sections)
+--ink:#1d2a4a (body text, navy-tinted)
+--muted:#5b6580
+--line:#e3d9c1
+--butter:#f4dc8f (highlights, stickers, tape)
+--butter-soft:#fbefc4
+--stitch: rgba(15,52,115,.35) (dashed borders)
+--radius-s:12px; --radius-m:22px; --radius-l:32px; pill:999px
+--shadow-soft: 0 10px 30px rgba(15,52,115,.08)
+--shadow-stick: 0 4px 0 var(--navy-deep) (tactile button shadow)
+Fonts (Google Fonts, with fallbacks):
+- Display: "Fraunces" (variable, weights 400-700, optical size on), fallback Georgia, serif. Used for h1, h2, h3, prices, numerals.
+- Body/UI: "Figtree" (400, 500, 600, 700), fallback system-ui, sans-serif.
+- Handwriting: "Caveat" (500, 600) for margin notes and signatures only, fallback cursive.
+Type scale: body 1rem/1.65 Figtree color var(--ink). h1 clamp(3rem,6.4vw,5.75rem), weight 500, line-height 1.02, letter-spacing -.02em. h2 clamp(2.2rem,4vw,3.5rem), weight 500, line-height 1.08, letter-spacing -.015em. h3 1.5rem/1.2 Fraunces 500. Eyebrow: Figtree 600, .75rem, letter-spacing .14em, uppercase, color var(--navy). Margin note: Caveat 600, 1.4rem, color var(--navy), rotate(-3deg).
+Global: body background var(--cream); ::selection background var(--butter); focus-visible: 3px solid var(--navy), offset 4px; img max-width 100%.
+Reusable motifs (build as CSS classes):
+- .stitch: border:1.5px dashed var(--stitch); border-radius:var(--radius-m)
+- .mark (marker highlight on a word): background:linear-gradient(transparent 58%, var(--butter) 58%, var(--butter) 92%, transparent 92%); padding-inline:.08em; on page load animate background-size from 0% 100% to 100% 100% over .7s ease .3s
+- .tape: absolute, 84x26px, background:rgba(244,220,143,.8), rotate(-6deg), slight zigzag ends using clip-path
+- .stamp: 92px circle, 2px solid var(--navy), navy text uppercase .62rem letter-spacing .12em, rotate(-10deg)
+- .ruled: background-image repeating-linear-gradient(transparent 0 31px, rgba(15,52,115,.12) 31px 32px)
+Buttons (pill):
+- .btn: inline-flex; align-items:center; justify-content:center; gap:10px; min-height:52px; padding:13px 26px; border-radius:999px; background:var(--navy); color:var(--cream); font:600 .95rem Figtree; border:2px solid var(--navy-deep); box-shadow:var(--shadow-stick); transition:transform .15s, box-shadow .15s, background .2s. Hover: background var(--navy-deep); transform:translateY(-2px); box-shadow:0 6px 0 var(--navy-deep). Active: transform:translateY(3px); box-shadow:0 1px 0 var(--navy-deep).
+- .btn.ghost: background:transparent; color:var(--navy); border:2px solid var(--navy); box-shadow:none; hover background var(--butter-soft).
+- .btn.butter: background:var(--butter); color:var(--navy-deep); border-color:var(--navy-deep).
+- .link: color var(--navy); font-weight:600; underline with 2px decoration var(--butter), text-underline-offset:5px; hover decoration navy.
+Icons: inline SVG, 24px, stroke var(--navy), stroke-width 1.7, round caps, no fill.
+
+==================================================
+3. LOGO & COVER ART
+==================================================
+- Logo files in /public: warmspoon-logo.png (navy, use on cream), warmspoon-logo-cream.png (use on navy). Aspect 4.51:1. Header logo height 44px (34px ≤760px). Footer logo height 52px.
+- <CoverArt> placeholder redesign (ratio 1122:1402, no external images): background var(--cream-2); inner inset frame 14px with 2px solid navy and 10px radius; tiny "warmspoon" in Caveat at top; big Fraunces navy title centered (2 lines, line-height .95, size ≈ 15% of cover width); below it a flat TWO-TONE plate illustration (navy + butter + cream only: a circle bowl from above with simple shapes for food and a small spoon); a small butter circle sticker bottom-right with the number of recipes ("24 recipes"). Props {title, recipes, plateVariant, coverSrc?}; if coverSrc exists render the <img> instead.
+- Book tints for stages/panels (per product): all use cream-2 (#f4ecd8) except alternating accents --butter-soft and #e6ecf6 (pale navy tint).
+
+==================================================
+4. COPY DECK (put everything in config.ts, all editable)
+==================================================
+Announcement bar: "Little cookbooks · Instant PDF · No subscription" + link "Try six recipes free →" (to #free).
+Nav: left "The shelf" (#shelf), "Peek inside" (#peek); right "Bag".
+Hero: eyebrow "ILLUSTRATED PDF COOKBOOKS"; h1 "Slow down.<br>Stir something <mark>good.</mark>"; paragraph "Small, beautifully illustrated cookbooks. Every ingredient pictured, every step drawn out, so dinner feels like a recipe you have made a hundred times."; primary button "Browse the shelf"; ghost link "Or try six recipes free"; margin note (Caveat) "no subscription, ever"; proof row "7 cookbooks · 165 recipes · instant PDF".
+Trust strip (3 items, icons): "Instant download — your PDFs land right after payment." / "Ingredients, pictured — know what to grab before you start." / "Phone, tablet or print — cook it your way."
+Shelf: eyebrow "THE SHELF"; h2 "Pick a mood. Pick a book."; mood chips: All · Tonight · Cozy · Fresh · Sweet · Sippable; sort options "Our picks / Price: low to high / Price: high to low".
+How it works: eyebrow "HOW IT WORKS"; h2 "Three easy steps."; 1 "Pick a book — Browse by mood and choose the one that makes you hungry." 2 "Peek inside — Flip through real sample pages before you pay." 3 "Download & cook — Save the PDF, open it beside the stove, and stir."
+Peek section: eyebrow "PEEK INSIDE"; h2 "See the page before you buy it."; paragraph "Every cookbook shows real pages: pictured ingredients, numbered steps and little notes for when things go sideways. Tap through and see how it feels in your kitchen."; tabs "Ingredients / Steps / Notes"; button (butter) "Open a sample page".
+Bundles: eyebrow "STACK & SAVE"; h2 "Fill your shelf."
+Free sampler: eyebrow "A FREE SPOONFUL"; h2 "Six recipes,<br>on the house."; paragraph "Meet The Little Spoonful: six complete recipes from across the shelf, with pictured ingredients and drawn steps. A free PDF, yours to keep."; label "Your email"; placeholder "you@example.com"; button "Send me the Spoonful"; consent "By signing up you will get the free cookbook plus the occasional Warmspoon recipe and offer. Unsubscribe anytime. Privacy."; margin note "psst, no spam, promise"; link "See what is inside".
+Founder note: eyebrow "FROM THE WARMSPOON KITCHEN"; h2 "A note before you cook."; body (PLACEHOLDER, I will rewrite with my real story): "Hi, I am [your name]. Warmspoon started with a simple wish: a recipe that does not make you scroll past three pop-ups to find the ingredients. So we made cookbooks that are small, clear and pretty, the kind you actually want to open on a Tuesday night."; signature (Caveat) "— [your name]".
+FAQ h2: "Good to know." Seven items:
+1 "Is it a real book?" — "It is a digital cookbook: one PDF per title. Nothing is shipped, and there is no account or subscription."
+2 "How do I get my PDFs?" — "Right after payment you can download them from your order page. We also email a link so you can come back to them anytime."
+3 "Can I read it on my phone or print it?" — "Yes to both. Save the PDF to your device to cook offline, or print the whole thing or just your favorite pages."
+4 "Can I look inside first?" — "Absolutely. Every cookbook has a sample you can flip through, and the free Spoonful shows six whole recipes."
+5 "Are the recipes beginner friendly?" — "They are written for real weeknights: pictured ingredients, numbered steps and notes on what to look for. Check the time and equipment on each book page."
+6 "What is in a bundle?" — "A separate PDF for every book in the stack, at a lower price than buying them one by one."
+7 "I need help with my order." — "Use the support link on your payment receipt, or visit the download guide."
+Footer: tagline "Little cookbooks for big appetites."; columns "Shop: The shelf, Stack & save, Peek inside, Free recipes" and "Help: Questions, Download help, Privacy, About the cookbooks"; bottom "© 2026 Warmspoon" and "Digital PDFs only · No physical books". Add an optional config field illustrationNote (empty by default); if filled, show it after the bottom line (I must state truthfully how my images are made).
+
+==================================================
+5. PRODUCT CATALOG (original; config.ts)
+==================================================
+slug / title / mood / price / recipes / pages / one-liner / 3 menu dishes with meta
+1 noodle-nights / Noodle Nights / Cozy / $12 / 24 / 84 / "Twirl-worthy bowls, from silky to saucy." / Brown Butter Sage Noodles (25 min · Serves 2), Slow Tomato Cream Penne (30 min · Serves 2), Garlic Chili Oil Noodles (15 min · Serves 2)
+2 forty-minute-suppers / Forty-Minute Suppers / Tonight / $12 / 30 / 100 / "Dinner on the table before the day runs out." / Honey Mustard Sheet-Pan Chicken (35 min · Serves 2), Crispy Chickpea Tacos (20 min · Serves 2), One-Pan Lemon Rice & Shrimp (30 min · Serves 2)
+3 full-and-fueled / Full & Fueled / Tonight / $14 / 24 / 88 / "High-protein meals that taste like a treat." / Greek Yogurt Chicken Bowls (30 min · Serves 2), Egg & Feta Breakfast Wraps (15 min · Serves 2), Cottage Cheese Berry Parfaits (10 min · Serves 2)
+4 fire-and-butter / Fire & Butter / Cozy / $14 / 18 / 72 / "Seared, sizzled and finished with something buttery." / Pepper Steak with Herb Butter (35 min · Serves 2), Crisp Smashed Potatoes (45 min · Serves 2), Garlic Green Beans (10 min · Serves 2)
+5 rice-rolled-bowled / Rice, Rolled & Bowled / Fresh / $12 / 20 / 76 / "Colorful sushi-night bowls and first little rolls." / Salmon Rice Bowls (55 min · Makes 2), Cucumber Avocado Rolls (50 min · Makes 2), Sesame Tofu Bowls (40 min · Serves 2)
+6 blend-hour / Blend Hour / Sippable / $9 / 25 / 60 / "Fruity, creamy, chocolatey glasses in five minutes." / Peach Cream Cooler (5 min · 1 glass), Cocoa Banana Shake (5 min · 1 glass), Green Apple Zinger (5 min · 1 glass)
+7 sugar-and-spoon / Sugar & Spoon / Sweet / $12 / 24 / 80 / "Small-batch bakes and spoonable treats." / Brown Sugar Oat Cookies (50 min · Makes 6), Lemon Curd Cups (25 min · Serves 2), Chocolate Pot de Crème (30 min · Serves 2)
+Free book: "The Little Spoonful", 6 recipes.
+Bundles: "The Weeknight Trio" — Noodle Nights + Forty-Minute Suppers + Full & Fueled — $30 (save $8); "The Whole Shelf" — all 7 — $52 (save $33).
+Each product also needs: fitFacts (Time range / Servings / Equipment), about paragraphs, ingredientNotes, equipmentNotes, 3 sample steps, recipes[] list. Generate friendly original placeholder text in the same voice; I will edit later.
+
+==================================================
+6. HOMEPAGE LAYOUT (desktop first)
+==================================================
+6.1 ANNOUNCEMENT BAR: height 38px; background var(--cream-2); border-bottom:1.5px dashed var(--stitch); text navy .8125rem weight 500; centered; the link is .link style.
+6.2 HEADER (sticky, z-index 30): background rgba(251,246,234,.92) + backdrop-filter blur(14px); border-bottom 1px solid var(--line). Inner .wrap (max-width 1240px; padding-inline 40px) uses a 3-column grid (1fr auto 1fr), height 84px, align center. Left: two nav links (.9rem, weight 500, gap 28px; hover: marker underline in butter). Center: logo image. Right: Bag button (bag icon + "Bag" + count circle 24px, navy border) aligned right. Publish --header-h. Mobile (≤760px): logo left (34px), right side has bag + hamburger; nav becomes a full-width dropdown panel (cream-2, dashed bottom border, links 1.1rem, padding 14px 24px).
+6.3 HERO: .wrap; grid 1.05fr .95fr; gap 56px; align center; padding-block 56px 72px.
+ Left: eyebrow, h1, paragraph (max-width 460px, 1.1rem, margin 22px 0 30px, color var(--muted)), button row (primary .btn with arrow icon + ghost .link), the margin note placed right of the buttons with a hand-drawn curved arrow SVG (navy, 2px) pointing at the primary button, then the proof row (small, .875rem, weight 600, dots between, margin-top 34px, border-top 1.5px dashed var(--stitch), padding-top 18px).
+ Right: navy panel (background var(--navy); border-radius var(--radius-l); aspect-ratio 1/1.04; position relative; overflow visible). Inside, three fanned <CoverArt> covers (Noodle Nights center, Forty-Minute Suppers left, Sugar & Spoon right): widths 46% / 38% / 38%; rotations 0 / -9deg / 9deg; box-shadow 0 18px 32px rgba(0,0,0,.28); center one z-index 3, translateY(-4%). Decorations: three cream steam squiggles (SVG) above the center cover; a butter .stamp-style sticker (96px circle, butter background, navy text "PDF · yours to keep", rotate(12deg)) overlapping the panel's bottom-left corner (left:-4%, bottom:8%); a small cream dotted-circle pattern (radial-gradient dots, opacity .15) in the panel corner. Hover on panel: covers spread 2deg more (transition .5s).
+6.4 TRUST STRIP: .wrap; border-block:1.5px dashed var(--stitch); padding-block 26px; 3 columns, each with a 44px circle icon (butter-soft background, navy icon) + bold title (Figtree 600 .95rem) + text (.875rem muted).
+6.5 THE SHELF (#shelf): padding-block 84px. Head: eyebrow + h2 left, sort <select> pill (paper background, 1.5px navy border, radius 999px, padding 10px 16px, .85rem) right. Mood chips row below (margin 26px 0 34px): pills, min-height 44px, padding 10px 20px, border 1.5px solid var(--navy), color navy, .875rem 600; active = navy background + cream text + stick shadow; hover butter-soft. Visually hidden live count "{n} cookbooks".
+ Product grid: 2 columns, gap 24px. Card (.shelf-card): background var(--paper); border 1px solid var(--line); border-radius var(--radius-m); padding 22px; display grid; grid-template-columns 38% 1fr; gap 24px; transition transform .25s, border-color .25s, box-shadow .25s; hover: translateY(-4px); border: 1.5px dashed var(--navy); box-shadow var(--shadow-soft). Left: cover link (aspect-ratio 1122/1402; radius 6px; box-shadow 6px 10px 18px rgba(15,52,115,.18); rotate(-2deg), hover rotate(0)). Right column: mood chip (small butter-soft pill, .7rem uppercase), h3 (Fraunces 1.75rem), one-liner (.92rem muted), meta row ("24 recipes · 84 pages · PDF", .8rem, weight 600, dot separators), flex-spacer, bottom row: price (Fraunces 1.9rem) left; right a ghost .link "Peek inside" and a small .btn (min-height 44px; padding 8px 18px; font .85rem) "Add to bag". Whole card title also links to /cookbooks/:slug.
+6.6 HOW IT WORKS: full-bleed background var(--cream-2); padding-block 84px; inner .wrap. Head centered (eyebrow + h2). 3 columns with a dashed horizontal connector line behind the numerals (desktop). Each step: a 72px circle (paper background, 2px navy border, Fraunces numeral 1.8rem navy), h3 (1.35rem), text (.95rem muted, max-width 280px); steps centered.
+6.7 PEEK INSIDE (#peek): full-bleed background var(--navy-deep); padding-block 88px; text cream. Grid 1fr 1fr; gap 72px; align center.
+ Left: a phone mockup (width min(100%,340px); padding 22px 9px 20px; background #0a1a3d; border 2px solid #2b4a8f; radius 38px; shadow 0 30px 60px rgba(0,0,0,.35); rotate(-3deg)) with a cream screen (radius 20px) that renders a mock recipe page for "Brown Butter Sage Noodles": header "warmspoon · taste sample" (tiny), eyebrow, Fraunces title, 3 stats pill row, a round dish illustration placeholder, "What you need" list (two columns). The three tabs switch the screen content: Ingredients (pictured ingredient grid + list), Steps (3 numbered steps with small illustration blocks), Notes (a "little help" note box with butter-soft background). Tab buttons sit under the copy as pills: inactive = outline cream; active = butter background + navy text.
+ Right: eyebrow (butter color), h2 (cream), paragraph (cream at 80% opacity, max-width 440px), the three tab pills, then .btn.butter "Open a sample page" (opens PreviewModal). A cream margin note (Caveat) "real pages, not mockups" with a small arrow.
+6.8 BUNDLES (#bundles): padding-block 84px; head with eyebrow + h2. Grid 1.1fr 1fr; gap 24px.
+ Card A "The Weeknight Trio": background var(--navy); color cream; radius var(--radius-l); padding 36px; overflow hidden; top area (height 260px): three covers fanned (rotations -8, 0, 8; widths 30% each; shadow). Below: row with h3 (Fraunces 2.2rem cream) + price (Fraunces 1.8rem butter); text "Noodles, quick suppers and high-protein meals." ; bottom: "3 books" and a butter pill "Save $8"; .btn.butter "Grab the trio".
+ Card B "The Whole Shelf": background var(--butter-soft); border 1.5px dashed var(--stitch); radius var(--radius-l); padding 36px; top area: all 7 covers in a 4x2 grid (gap 12px, slight alternating rotation ±3deg); h3 navy, price navy; text "All seven cookbooks. A recipe for every mood."; "7 books" + navy pill "Save $33"; .btn "Get the whole shelf".
+ Mobile: stack, area heights 210px.
+6.9 FREE SAMPLER (#free): .wrap; padding-block 40px 90px. Card: background var(--paper); radius var(--radius-m); border 1.5px dashed var(--stitch); class .ruled applied to the right column; padding 56px; position relative; box-shadow var(--shadow-soft); two .tape elements on the top-left and top-right corners. Grid .8fr 1.2fr; gap 56px; align center.
+ Left: the free book cover (CoverArt "The Little Spoonful", portrait 1024:1536, max-width 300px, rotate(-4deg), shadow). Right: eyebrow, h2, paragraph (max-width 480px), form (label "Your email" Figtree 600 .85rem; input min-height 54px, border 2px solid var(--navy), radius 999px, background var(--cream), padding 0 22px; button .btn full-width under it, gap 10px), consent text (.75rem muted), a status line aria-live, the margin note placed at the form's top-right corner, and the link "See what is inside". Success state: replace the form with a butter-soft box: Fraunces 1.6rem "Check your inbox!" + text "Your Little Spoonful is on its way." (front-end only, fake submit).
+6.10 FOUNDER NOTE: .wrap max-width 860px; padding-block 20px 80px; a card (radius var(--radius-m); background var(--cream-2); padding 44px; border-left:6px solid var(--navy)); eyebrow, h2, body (1.05rem, line-height 1.75), signature in Caveat 2rem navy.
+6.11 FAQ: .wrap; padding-block 60px 90px; grid 1fr 1.4fr; gap 72px. Left h2 + a small margin note "still hungry for answers? write to us" (Caveat). Right: <details> items separated by 1px var(--line); summary Fraunces 1.2rem navy, padding 22px 0, min-height 64px; the marker is a 30px circle with "+" (navy border; rotates 45deg and fills butter when open). Answers .95rem muted, padding-bottom 22px.
+6.12 FOOTER: full-bleed var(--navy-deep); color cream; padding-block 64px 28px. Top row: left cream logo (52px) + tagline (Fraunces 1.4rem cream, max-width 320px, margin-top 14px); right two link columns (headings eyebrow style in butter; links cream .9rem, min-height 36px, hover butter underline). Divider 1px rgba(251,246,234,.18). Bottom row: small text cream 70%, space-between.
+
+==================================================
+7. PRODUCT DETAIL PAGE (/cookbooks/:slug), redesigned
+==================================================
+- Back link "← Back to the shelf". Breadcrumb-style, .875rem navy.
+- Hero grid 1fr 1fr; gap 64px; align start. LEFT: gallery with a VERTICAL thumbnail rail on desktop (rail 92px wide on the left, stage on the right; stage aspect-ratio 4/5, background var(--cream-2), radius var(--radius-m), border 1px var(--line); poster image object-fit contain; badge "＋ Tap to enlarge" bottom-right pill; active thumb gets a 2px navy border + butter-soft background). On ≤760px the rail becomes a horizontal scroll row under the stage. Lightbox logic unchanged (restyled: cream, radius 24px).
+ RIGHT (position:sticky; top: calc(var(--header-h) + 24px)): mood chip, h1 (Fraunces clamp(2.6rem,4vw,3.8rem)), one-liner, a "price pill" row: price (Fraunces 2.4rem) + dashed-bordered fact "{n} recipes · {pages} pages · PDF". Buttons stacked: .btn "Add to bag" (full width, with price) and .btn.ghost "Peek inside". Under them a line with a download icon: "Instant PDF download after payment".
+ "At a glance" recipe-card box (.stitch, background var(--paper), padding 20px, radius 18px) with three columns: TIME / SERVES / YOU'LL USE and a small margin note in Caveat "check each recipe for details".
+ Two accordions (same style as FAQ items but smaller): "What's inside" (ingredient + equipment notes) and "About this book" (about paragraphs + link to /preview-details).
+- Section "What's cooking" (h2): 3 dish cards in a 3-column grid; each card radius var(--radius-m), background paper, 1px line border; top image area (3:2, cream-2 with a dish placeholder), body: eyebrow-style meta ("25 MIN · SERVES 2") and Fraunces 1.5rem title. Mobile: horizontal scroll-snap row, card width 78%.
+- Sticky tab bar: pill-shaped tabs inside a cream bar (top: var(--header-h)); items "All recipes", "A sample, step by step", "Good to know"; the active tab (IntersectionObserver) gets navy background + cream text.
+- Section "All {n} recipes": a ruled paper card (.stitch + .ruled, padding 36px) with a 2-column numbered list (Fraunces numerals in navy, 1.05rem titles); first 8 visible, "Show all recipes" .link toggles the rest.
+- Section "A sample, step by step": full-bleed var(--navy-deep) band, cream text. Title = sample recipe name. 3 cream cards (radius 22px) each with an illustration placeholder (4:3), a stamp-style numeral, title and one sentence. Footer row: text "Full ingredients and instructions are in the sample." + .btn.butter "Open the sample".
+- FAQ section (same component) and "Pair it with" (h2) showing 3 other books as shelf-style vertical cards (cover on top, title, price) in a 3-column grid (2 columns ≤760px, hide the third).
+- Mobile sticky purchase bar: fixed bottom, background rgba(251,246,234,.96) + blur, dashed top border, title + "{n} recipes · PDF", .btn "Add · ${price}"; appears only when the main buttons leave the viewport.
+
+==================================================
+8. DIALOGS & MISC (restyle only)
+==================================================
+- Bag drawer, PreviewModal, lightbox, toast: cream background, radius 28px (drawer: 28px on the left corners), navy buttons per section 2, dashed dividers between lines, empty-bag state with a small steaming-pot SVG and text "Your bag is empty. The shelf is not." + .btn "Browse the shelf". Toast: navy background, cream text, radius 999px, prefix "✓".
+- PolicyPage (/preview-details, /privacy, /help): max-width 760px, eyebrow navy, h1 Fraunces 3rem, h2 Fraunces 1.4rem with a 3px navy left border and 14px padding-left, body .95rem/1.8, link color navy with butter underline, CTA .btn.
+- Not-found page: Fraunces h1 "That page wandered off.", text "Let's get you back to the kitchen.", .btn "Back to the shelf".
+
+==================================================
+9. MOTION
+==================================================
+Scroll reveal: elements fade up (opacity 0 → 1, translateY(18px) → 0, .6s ease) with IntersectionObserver, staggered 80ms inside grids. Marker highlight draws in once (see .mark). Cover hover tilt as specified. Button press feel via shadow. prefers-reduced-motion: disable all animations/transforms except opacity.
+
+==================================================
+10. RESPONSIVE
+==================================================
+≤1100px: wrap padding 32px; hero gap 36px; shelf cards keep 2 columns but cover width 42%; bundles stack.
+≤900px: shelf becomes 1 column; trust strip becomes 1 column with left-aligned items; peek section stacks (phone first, copy below); free sampler padding 40px, grid 1 column, cover max-width 220px; FAQ 1 column; product hero 1 column (details not sticky).
+≤760px: h1 clamp(2.8rem,12vw,3.6rem); hero single column (text first, panel below, aspect-ratio 1/1); announcement bar font .75rem wraps to 2 lines allowed; mood chips become a horizontal scroll row (no wrap, hidden scrollbar); shelf card: grid 36% / 1fr, padding 16px, h3 1.35rem, hide the one-liner, buttons stack (Add button full width); how-it-works steps stack with the connector line hidden; bundles stack with covers area 210px; footer columns stack with 32px gap; toast bottom 95px when the sticky purchase bar is visible.
+≤370px: wrap padding 17px; h1 2.6rem; buttons full width.
+
+==================================================
+11. ACCESSIBILITY & QUALITY
+==================================================
+Skip link, landmarks, one h1 per page, native details/summary and dialog, aria-pressed on chips and thumbs, visible focus ring, touch targets ≥44px, color contrast AA (navy on cream ≥ 9:1; cream on navy-deep ≥ 12:1; muted #5b6580 on cream ≥ 4.8:1).
+Never use stock photos or external image URLs. Do not invent customer reviews, ratings, sales counts or press logos. No gradients except the .mark highlight and subtle tape ends. Keep the layout airy: section padding-block 84px desktop, 52px mobile.
+
+==================================================
+12. DONE CRITERIA
+==================================================
+- Homepage, product page, bag, preview modal and policy pages all use the new system, with no leftover red, sage or old copy.
+- Every string, price, product, FAQ and bundle comes from config.ts; <CoverArt> accepts real images through coverSrc.
+- When finished: list the files changed, show the final :root block, and tell me exactly where in config.ts to edit (a) the founder note, (b) products, (c) bundles, (d) the optional illustrationNote, and (e) where to drop real cover images.
