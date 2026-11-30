@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG, type BundleItem, type ProductItem } from '../config';
-import { CoverArt } from './CoverArt';
+import { CoverImage } from './CoverImage';
 import { ArrowIcon } from './Icons';
 
 interface BundlesProps {
@@ -42,12 +42,9 @@ export const Bundles: React.FC<BundlesProps> = ({ onAddBundleToBag }) => {
               >
                 {covers.map((item) => (
                   <div key={item.slug} className="bundle-cover-item">
-                    <CoverArt
-                      title={item.title}
-                      recipes={item.recipesCount}
-                      plateVariant={item.plateVariant}
-                      coverLines={item.coverLines}
-                      coverSrc={item.coverSrc}
+                    <CoverImage
+                      product={item}
+                      sizes="(max-width:760px) 28vw, 160px"
                       decorative
                     />
                   </div>

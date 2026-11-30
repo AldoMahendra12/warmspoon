@@ -61,6 +61,13 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ page }) => {
     if (descMeta) {
       descMeta.setAttribute('content', page.intro);
     }
+    const ogImageMeta = document.querySelector('meta[property="og:image"]');
+    if (ogImageMeta) {
+      ogImageMeta.setAttribute(
+        'content',
+        page.ogImage ?? '/covers/twirl-and-spoon.webp'
+      );
+    }
   }, [page]);
 
   return (
@@ -69,10 +76,24 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ page }) => {
       <h1>{page.title}</h1>
       <p>{renderInlineText(page.intro)}</p>
 
-      {page.sections.map((section) => (
+      {page.sections.map((section, sectionIndex) => (
         <React.Fragment key={section.heading}>
           <h2>{section.heading}</h2>
           <p>{renderInlineText(section.body)}</p>
+          {sectionIndex === 0 && page.recipes && page.recipes.length > 0 ? (
+            <div className="recipe-notebook stitch ruled">
+              <ol className="recipe-list">
+                {page.recipes.map((recipeName, idx) => (
+                  <li key={recipeName}>
+                    <span className="recipe-num">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span>{recipeName}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
         </React.Fragment>
       ))}
 

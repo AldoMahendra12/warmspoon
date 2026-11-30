@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SITE_CONFIG, type ProductItem } from '../config';
-import { CoverArt } from './CoverArt';
+import { CoverImage } from './CoverImage';
 
 interface PreviewModalProps {
   isOpen: boolean;
@@ -55,7 +55,16 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
       onClick={handleBackdropClick}
     >
       <div className="preview-modal-header">
-        <h2 id="preview-modal-title">“{activeBook.title}” sample</h2>
+        <div className="preview-modal-title-wrap">
+          <CoverImage
+            product={activeBook}
+            variant="thumb360"
+            className="preview-modal-thumb"
+            priority
+            decorative
+          />
+          <h2 id="preview-modal-title">“{activeBook.title}” sample</h2>
+        </div>
         <button
           type="button"
           className="dialog-close"
@@ -100,12 +109,10 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
         {activeTab === 'cover' ? (
           <div className="preview-cover-view">
             <div className="preview-cover-card">
-              <CoverArt
-                title={activeBook.title}
-                recipes={activeBook.recipesCount}
-                plateVariant={activeBook.plateVariant}
-                coverLines={activeBook.coverLines}
-                coverSrc={activeBook.coverSrc}
+              <CoverImage
+                product={activeBook}
+                sizes="180px"
+                priority
               />
             </div>
             <div className="preview-meta">

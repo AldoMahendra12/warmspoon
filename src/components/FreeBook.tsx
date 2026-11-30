@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG } from '../config';
 import { validateFreeBookSubmission } from '../utils/catalog';
-import { CoverArt } from './CoverArt';
+import { CoverImage } from './CoverImage';
 import { ArrowIcon } from './Icons';
 
 interface FreeBookProps {
@@ -28,7 +28,7 @@ export const FreeBook: React.FC<FreeBookProps> = ({ onShowToast }) => {
     setError(null);
     setSubmittedEmail(result.normalizedEmail);
     setEmail('');
-    onShowToast('Your Little Spoonful is on its way.');
+    onShowToast(cfg.successBody);
   };
 
   return (
@@ -44,13 +44,10 @@ export const FreeBook: React.FC<FreeBookProps> = ({ onShowToast }) => {
               className="free-cover-link"
               aria-label={`Explore ${cfg.cover.title}`}
             >
-              <CoverArt
-                title={cfg.cover.title}
-                recipes={cfg.cover.recipesCount}
-                plateVariant={cfg.cover.plateVariant}
-                coverLines={cfg.cover.coverLines}
-                coverSrc={cfg.cover.coverSrc}
-                portrait
+              <CoverImage
+                product={cfg.cover}
+                sizes="(max-width:900px) 220px, 320px"
+                priority={false}
                 decorative
               />
             </Link>
@@ -108,10 +105,18 @@ export const FreeBook: React.FC<FreeBookProps> = ({ onShowToast }) => {
               {error ? <p className="free-status">{error}</p> : null}
               {submittedEmail ? (
                 <div className="free-success">
-                  <h3>{cfg.successHeading}</h3>
-                  <p>
-                    {cfg.successBody} ({submittedEmail})
-                  </p>
+                  <CoverImage
+                    product={cfg.cover}
+                    variant="thumb360"
+                    className="free-success-thumb"
+                    decorative
+                  />
+                  <div>
+                    <h3>{cfg.successHeading}</h3>
+                    <p>
+                      {cfg.successBody} ({submittedEmail})
+                    </p>
+                  </div>
                 </div>
               ) : null}
             </div>

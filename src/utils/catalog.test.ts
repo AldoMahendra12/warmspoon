@@ -14,62 +14,76 @@ import {
   validateFreeBookSubmission,
 } from './catalog';
 
-test('filterAndSortProducts returns all 7 products in default order', () => {
+test('filterAndSortProducts returns all 7 products in default order with real WebP covers', () => {
   const result = filterAndSortProducts(SITE_CONFIG.products, 'All', 'default');
   assert.equal(result.length, 7);
-  assert.equal(result[0].title, 'Noodle Nights');
-  assert.equal(result[6].title, 'Sugar & Spoon');
+  assert.equal(result[0].slug, 'twirl-and-spoon');
+  assert.equal(result[0].title, 'Twirl & Spoon');
+  assert.equal(result[6].slug, 'sweet-spoonfuls');
+  assert.equal(result[6].title, 'Sweet Spoonfuls');
+
   const totalRecipes = result.reduce((sum, item) => sum + item.recipesCount, 0);
   assert.equal(totalRecipes, 165);
+
+  for (const product of result) {
+    assert.equal(product.recipes.length, product.recipesCount);
+    assert.ok(product.cover);
+    assert.equal(product.cover.width, 1080);
+    assert.equal(product.cover.height, 1350);
+    assert.equal(product.cover.src, `/covers/${product.slug}.webp`);
+    assert.equal(product.cover.src720, `/covers/${product.slug}-720.webp`);
+    assert.equal(product.cover.src360, `/covers/${product.slug}-360.webp`);
+    assert.ok(product.accentColor.startsWith('#'));
+  }
 });
 
 test('filterAndSortProducts filters by mood', () => {
   const cozy = filterAndSortProducts(SITE_CONFIG.products, 'Cozy', 'default');
   assert.deepEqual(
     cozy.map((p) => p.slug),
-    ['noodle-nights', 'fire-and-butter']
+    ['twirl-and-spoon', 'steak-for-two']
   );
 
   const sweet = filterAndSortProducts(SITE_CONFIG.products, 'Sweet', 'default');
   assert.equal(sweet.length, 1);
-  assert.equal(sweet[0].slug, 'sugar-and-spoon');
+  assert.equal(sweet[0].slug, 'sweet-spoonfuls');
 
   const fresh = filterAndSortProducts(SITE_CONFIG.products, 'Fresh', 'default');
   assert.equal(fresh.length, 1);
-  assert.equal(fresh[0].slug, 'rice-rolled-bowled');
+  assert.equal(fresh[0].slug, 'rolled-up');
 });
 
 test('filterAndSortProducts sorts stably low-to-high and high-to-low', () => {
   const asc = filterAndSortProducts(SITE_CONFIG.products, 'All', 'price-asc');
   assert.equal(asc[0].price, 9);
-  assert.equal(asc[0].title, 'Blend Hour');
+  assert.equal(asc[0].title, 'Blend & Bloom');
   const twelvesAsc = asc.filter((p) => p.price === 12).map((p) => p.title);
   assert.deepEqual(twelvesAsc, [
-    'Noodle Nights',
-    'Forty-Minute Suppers',
-    'Rice, Rolled & Bowled',
-    'Sugar & Spoon',
+    'Twirl & Spoon',
+    'Weeknight Warmers',
+    'Rolled Up',
+    'Sweet Spoonfuls',
   ]);
 
   const desc = filterAndSortProducts(SITE_CONFIG.products, 'All', 'price-desc');
   assert.equal(desc[0].price, 14);
-  assert.equal(desc[0].title, 'Full & Fueled');
-  assert.equal(desc[1].title, 'Fire & Butter');
+  assert.equal(desc[0].title, 'Strong & Simple');
+  assert.equal(desc[1].title, 'Steak for Two');
 });
 
 test('findProductBySlug and getRelatedProducts resolve products accurately', () => {
-  const noodles = findProductBySlug(SITE_CONFIG.products, 'noodle-nights');
-  assert.ok(noodles);
-  assert.equal(noodles.recipes.length, 24);
-  assert.equal(noodles.bookTint, '#f4ecd8');
+  const twirl = findProductBySlug(SITE_CONFIG.products, 'twirl-and-spoon');
+  assert.ok(twirl);
+  assert.equal(twirl.recipes.length, 24);
+  assert.equal(twirl.bookTint, '#f4ecd8');
 
   const missing = findProductBySlug(SITE_CONFIG.products, 'unknown-book');
   assert.equal(missing, null);
 
-  const related = getRelatedProducts(SITE_CONFIG.products, 'noodle-nights', 3);
+  const related = getRelatedProducts(SITE_CONFIG.products, 'twirl-and-spoon', 3);
   assert.deepEqual(
     related.map((p) => p.slug),
-    ['forty-minute-suppers', 'full-and-fueled', 'fire-and-butter']
+    ['weeknight-warmers', 'strong-and-simple', 'steak-for-two']
   );
 });
 
@@ -85,13 +99,29 @@ test('validateFreeBookSubmission rejects empty, invalid, and honeypot inputs', (
   }
 });
 
+test('freeBook and freeCookbook page use Pull Up a Chair (5 recipes) with WebP cover', () => {
+  const { freeBook, pages } = SITE_CONFIG;
+  assert.equal(freeBook.cover.title, 'Pull Up a Chair');
+  assert.equal(freeBook.cover.slug, 'pull-up-a-chair');
+  assert.equal(freeBook.cover.recipesCount, 5);
+  assert.equal(freeBook.cover.cover?.src, '/covers/pull-up-a-chair.webp');
+  assert.equal(freeBook.cover.cover?.src720, '/covers/pull-up-a-chair-720.webp');
+  assert.equal(freeBook.cover.cover?.src360, '/covers/pull-up-a-chair-360.webp');
+  assert.equal(freeBook.cover.cover?.width, 1080);
+  assert.equal(freeBook.cover.cover?.height, 1350);
+  assert.equal(freeBook.recipes.length, 5);
+  assert.equal(pages.freeCookbook.documentTitle, 'Pull Up a Chair');
+  assert.equal(pages.freeCookbook.ogImage, '/covers/pull-up-a-chair.webp');
+  assert.deepEqual(pages.freeCookbook.recipes, freeBook.recipes);
+});
+
 test('bag helpers add, enforce single-copy unique add, decrement, remove, and compute totals', () => {
   const sample = {
-    id: 'product:noodle-nights',
-    title: 'Noodle Nights',
+    id: 'product:twirl-and-spoon',
+    title: 'Twirl & Spoon',
     price: 12,
     kind: 'product' as const,
-    slug: 'noodle-nights',
+    slug: 'twirl-and-spoon',
     recipes: 24,
     plateVariant: 'noodles' as const,
   };

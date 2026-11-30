@@ -1,6 +1,7 @@
 import React from 'react';
 import { SITE_CONFIG, type ProductItem } from '../config';
 import { CoverArt } from './CoverArt';
+import { CoverImage } from './CoverImage';
 
 export type ArtPlaceholderKind =
   | 'poster'
@@ -37,7 +38,7 @@ export const ArtPlaceholder: React.FC<ArtPlaceholderProps> = ({
   decorative = false,
   alt,
 }) => {
-  const effectiveSrc = src ?? (kind === 'poster' ? product.coverSrc : undefined);
+  const effectiveSrc = src ?? (kind === 'poster' && !product.cover ? product.coverSrc : undefined);
   const label = alt ?? title ?? product.title;
 
   if (effectiveSrc) {
@@ -54,14 +55,13 @@ export const ArtPlaceholder: React.FC<ArtPlaceholderProps> = ({
 
   if (kind === 'poster') {
     return (
-      <CoverArt
-        title={product.title}
-        recipes={product.recipesCount}
-        plateVariant={product.plateVariant}
-        coverLines={product.coverLines}
-        coverSrc={product.coverSrc}
+      <CoverImage
+        product={product}
+        sizes="(max-width:900px) 90vw, 560px"
+        priority
         className={className}
         decorative={decorative}
+        alt={alt}
       />
     );
   }

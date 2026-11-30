@@ -5,10 +5,11 @@
  * Every headline, product, bundle, FAQ, policy page, and image path lives here.
  *
  * QUICK EDIT GUIDE:
- * 1) Brand & Founder Note  -> `SITE_CONFIG.founderNote` and `SITE_CONFIG.brand`
- * 2) Products & Covers     -> `SITE_CONFIG.products` (set `coverSrc` to drop in real images)
- * 3) Bundles               -> `SITE_CONFIG.bundles`
- * 4) Illustration Note     -> `SITE_CONFIG.brand.illustrationNote` (empty by default)
+ * 1) Brand & About Note    -> `SITE_CONFIG.aboutNote` and `SITE_CONFIG.brand`
+ * 2) Products & Covers     -> `SITE_CONFIG.products` (`cover` holds 1080/720/360 WebPs)
+ * 3) Interior Gallery Pics -> Add `src: "/pages/..."` to `products[].gallery[1..]`
+ * 4) Bundles               -> `SITE_CONFIG.bundles`
+ * 5) Illustration Note     -> `SITE_CONFIG.brand.illustrationNote` (empty by default)
  */
 
 export type PlateVariant =
@@ -28,13 +29,22 @@ export interface NavLinkItem {
   href: string;
 }
 
+export interface ProductCover {
+  src: string;
+  src720: string;
+  src360: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
 export interface ProductGalleryItem {
   label: string;
   caption: string;
   kind: 'poster' | 'page' | 'dish';
   artKind?: 'poster' | 'page-ingredients' | 'page-steps' | 'pdf-cover' | 'dish';
   stepNums?: [string, string, string];
-  /** Optional real image path (e.g. "/covers/noodle-nights-gallery-2.jpg") */
+  /** Add your real interior page / dish image path here (items 2–6), e.g. "/pages/twirl-ingredients.webp" */
   src?: string;
 }
 
@@ -63,6 +73,7 @@ export interface ProductItem {
   title: string;
   coverLines: [string, string];
   mood: Exclude<MoodFilter, 'All'>;
+  accentColor: string;
   price: number;
   recipesCount: number;
   pagesCount: number;
@@ -71,7 +82,9 @@ export interface ProductItem {
   /** Stage / section accent tint (#f4ecd8, #fbefc4, or #e6ecf6) */
   bookTint: string;
   plateVariant: PlateVariant;
-  /** Drop your real cover image path here (e.g. "/covers/noodle-nights.png") */
+  /** Responsive cover images rendered by <CoverImage> */
+  cover?: ProductCover;
+  /** Optional fallback single cover image path */
   coverSrc?: string;
   gallery: ProductGalleryItem[];
   fitFacts: [ProductFitFact, ProductFitFact, ProductFitFact];
@@ -116,9 +129,11 @@ export interface PolicySectionItem {
 
 export interface PolicyPageData {
   documentTitle?: string;
+  ogImage?: string;
   eyebrow: string;
   title: string;
   intro: string;
+  recipes?: string[];
   sections: PolicySectionItem[];
   cta?: {
     label: string;
@@ -127,6 +142,9 @@ export interface PolicyPageData {
 }
 
 export const SITE_CONFIG = {
+  /** Dev-only flag: set true to preview unfilled ArtPlaceholder cards & gallery items */
+  showPlaceholders: false,
+
   /** Default metadata */
   meta: {
     defaultTitle: 'Warmspoon — Little cookbooks for big appetites.',
@@ -134,7 +152,7 @@ export const SITE_CONFIG = {
       'Small, beautifully illustrated PDF cookbooks. Every ingredient pictured, every step drawn out, no subscription.',
   },
 
-  /** Brand & Footer settings (a, d) */
+  /** Brand & Footer settings */
   brand: {
     name: 'Warmspoon',
     logoNavySrc: '/warmspoon-logo.png',
@@ -143,10 +161,6 @@ export const SITE_CONFIG = {
     tagline: 'Little cookbooks for big appetites.',
     copyright: '© 2026 Warmspoon',
     disclaimer: 'Digital PDFs only · No physical books',
-    /**
-     * (d) Optional disclosure shown after the footer bottom line when non-empty.
-     * Example: 'Illustrations created with digital illustration tools and AI.'
-     */
     illustrationNote: '',
   },
 
@@ -155,7 +169,7 @@ export const SITE_CONFIG = {
     lead: 'Little cookbooks · Instant PDF · ',
     detailsLabel: 'No subscription',
     detailsHref: '/preview-details',
-    linkLabel: 'Try six recipes free →',
+    linkLabel: 'Try five recipes free →',
     linkHref: '#free',
   },
 
@@ -169,7 +183,7 @@ export const SITE_CONFIG = {
       { label: 'The shelf', href: '#shelf' },
       { label: 'Peek inside', href: '#peek' },
       { label: 'Fill your shelf', href: '#bundles' },
-      { label: 'Six free recipes', href: '#free' },
+      { label: 'Five free recipes', href: '#free' },
       { label: 'Good to know', href: '#faq' },
     ] as NavLinkItem[],
   },
@@ -184,17 +198,17 @@ export const SITE_CONFIG = {
       'Small, beautifully illustrated cookbooks. Every ingredient pictured, every step drawn out, so dinner feels like a recipe you have made a hundred times.',
     ctaLabel: 'Browse the shelf',
     ctaHref: '#shelf',
-    ghostLabel: 'Or try six recipes free',
+    ghostLabel: 'Or try five recipes free',
     ghostHref: '#free',
     marginNote: 'no subscription, ever',
     marginNoteHref: '/preview-details',
     proofItems: ['7 cookbooks', '165 recipes', 'instant PDF'],
     stickerText: 'PDF · yours to keep',
-    /** Product slugs displayed in the fanned hero notebook frame (left, center, right) */
+    /** Product slugs displayed in the fanned hero frame (left, center, right) */
     featuredCovers: {
-      left: 'forty-minute-suppers',
-      center: 'noodle-nights',
-      right: 'sugar-and-spoon',
+      left: 'blend-and-bloom',
+      center: 'twirl-and-spoon',
+      right: 'sweet-spoonfuls',
     },
   },
 
@@ -266,27 +280,35 @@ export const SITE_CONFIG = {
     ] as const,
     ctaLabel: 'Open a sample page',
     marginNote: 'real pages, not mockups',
-    sampleProductSlug: 'noodle-nights',
+    sampleProductSlug: 'twirl-and-spoon',
   },
 
   /** Free sampler (#free) */
   freeBook: {
     cover: {
-      title: 'The Little Spoonful',
-      coverLines: ['The Little', 'Spoonful'] as [string, string],
-      recipesCount: 6,
+      slug: 'pull-up-a-chair',
+      title: 'Pull Up a Chair',
+      coverLines: ['Pull Up', 'a Chair'] as [string, string],
+      recipesCount: 5,
       plateVariant: 'spoonful' as PlateVariant,
-      /** Drop your real sampler cover path here */
-      coverSrc: '/assets/aistudio/cover_3761678e.png' as string | undefined,
+      cover: {
+        src: '/covers/pull-up-a-chair.webp',
+        src720: '/covers/pull-up-a-chair-720.webp',
+        src360: '/covers/pull-up-a-chair-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Pull Up a Chair, a free illustrated cookbook by Warmspoon',
+      } as ProductCover,
+      coverSrc: '/covers/pull-up-a-chair-360.webp' as string | undefined,
     },
     eyebrow: 'A FREE SPOONFUL',
-    headingLine1: 'Six recipes,',
+    headingLine1: 'Five recipes,',
     headingLine2: 'on the house.',
     paragraph:
-      'Meet The Little Spoonful: six complete recipes from across the shelf, with pictured ingredients and drawn steps. A free PDF, yours to keep.',
+      'Meet Pull Up a Chair: five complete recipes from across the shelf, with pictured ingredients and drawn steps. A free PDF, yours to keep.',
     emailLabel: 'Your email',
     emailPlaceholder: 'you@example.com',
-    submitLabel: 'Send me the Spoonful',
+    submitLabel: 'Send me the free cookbook',
     consentPrefix:
       'By signing up you will get the free cookbook plus the occasional Warmspoon recipe and offer. Unsubscribe anytime. ',
     consentLinkLabel: 'Privacy',
@@ -295,18 +317,27 @@ export const SITE_CONFIG = {
     recipesLinkLabel: 'See what is inside',
     recipesLinkHref: '/free-cookbook',
     successHeading: 'Check your inbox!',
-    successBody: 'Your Little Spoonful is on its way.',
+    successBody: 'Pull Up a Chair is on its way.',
+    recipes: [
+      'Garlic Chili Spaghetti',
+      'Chicken Pita with Garlic Yogurt',
+      'Mango Sunrise Smoothie',
+      'Sausage & Pepper Sheet-Pan Bake',
+      'Chocolate Chunk Cookies',
+    ],
   },
 
-  /**
-   * (a) FOUNDER NOTE
-   * Replace the placeholder [your name] and paragraph with your own story.
-   */
-  founderNote: {
-    eyebrow: 'FROM THE WARMSPOON KITCHEN',
-    heading: 'A note before you cook.',
-    body: 'Hi, I am [your name]. Warmspoon started with a simple wish: a recipe that does not make you scroll past three pop-ups to find the ingredients. So we made cookbooks that are small, clear and pretty, the kind you actually want to open on a Tuesday night.',
-    signature: '— [your name]',
+  /** Brand intro note */
+  aboutNote: {
+    eyebrow: 'ABOUT WARMSPOON',
+    titleLines: ['Small books for', 'big appetites.'] as [string, string],
+    paragraphs: [
+      'Warmspoon makes small, illustrated PDF cookbooks for anyone who just wants to cook something good tonight. Every recipe shows its ingredients in pictures and its steps in drawings, so you can follow along without scrolling, squinting or guessing.',
+      'Pick a book, save the PDF, and cook it your way: on your phone beside the stove, on a tablet, or printed and splattered. No account, no subscription, no pop-ups standing between you and dinner.',
+    ],
+    chips: ['Pictured ingredients', 'Drawn-out steps', 'PDFs to keep'],
+    signoff: 'Happy cooking!',
+    signoffBrand: 'the Warmspoon kitchen',
   },
 
   /** FAQ (7 items) */
@@ -332,7 +363,7 @@ export const SITE_CONFIG = {
       {
         question: 'Can I look inside first?',
         answer:
-          'Absolutely. Every cookbook has a sample you can flip through, and the free Spoonful shows six whole recipes.',
+          'Absolutely. Every cookbook has a sample you can flip through, and Pull Up a Chair gives you five full recipes for free.',
       },
       {
         question: 'Are the recipes beginner friendly?',
@@ -376,7 +407,7 @@ export const SITE_CONFIG = {
     ],
   },
 
-  /** (c) BUNDLES */
+  /** Stack & Save bundles */
   bundlesSection: {
     eyebrow: 'STACK & SAVE',
     heading: 'Fill your shelf.',
@@ -390,9 +421,9 @@ export const SITE_CONFIG = {
       compareAtPrice: 38,
       savingsAmount: 8,
       booksLabel: '3 books',
-      description: 'Noodles, quick suppers and high-protein meals.',
+      description: 'Pastas, sheet-pan suppers and high-protein meals.',
       ctaLabel: 'Grab the trio',
-      productSlugs: ['noodle-nights', 'forty-minute-suppers', 'full-and-fueled'],
+      productSlugs: ['twirl-and-spoon', 'weeknight-warmers', 'strong-and-simple'],
       variant: 'trio',
     },
     {
@@ -405,38 +436,47 @@ export const SITE_CONFIG = {
       description: 'All seven cookbooks. A recipe for every mood.',
       ctaLabel: 'Get the whole shelf',
       productSlugs: [
-        'noodle-nights',
-        'forty-minute-suppers',
-        'full-and-fueled',
-        'fire-and-butter',
-        'rice-rolled-bowled',
-        'blend-hour',
-        'sugar-and-spoon',
+        'twirl-and-spoon',
+        'weeknight-warmers',
+        'strong-and-simple',
+        'steak-for-two',
+        'rolled-up',
+        'blend-and-bloom',
+        'sweet-spoonfuls',
       ],
       variant: 'whole',
     },
   ] as BundleItem[],
 
-  /** (b) & (e) PRODUCT CATALOG — set `coverSrc` (and optional gallery/menu/step `src`) to use real artwork */
+  /** Product catalog (default "Our picks" order = exact 7 books) */
   products: [
     {
-      slug: 'noodle-nights',
-      title: 'Noodle Nights',
-      coverLines: ['Noodle', 'Nights'],
+      slug: 'twirl-and-spoon',
+      title: 'Twirl & Spoon',
+      coverLines: ['Twirl &', 'Spoon'],
       mood: 'Cozy',
+      accentColor: '#c8402f',
       price: 12,
       recipesCount: 24,
       pagesCount: 84,
       format: 'PDF',
-      oneLiner: 'Twirl-worthy bowls, from silky to saucy.',
+      oneLiner: 'Saucy spaghetti, creamy skillets and every twirl in between.',
       bookTint: '#f4ecd8',
       plateVariant: 'noodles',
-      coverSrc: undefined,
+      cover: {
+        src: '/covers/twirl-and-spoon.webp',
+        src720: '/covers/twirl-and-spoon-720.webp',
+        src360: '/covers/twirl-and-spoon-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Twirl & Spoon illustrated cookbook cover by Warmspoon',
+      },
+      coverSrc: '/covers/twirl-and-spoon-360.webp',
       gallery: [
-        { label: 'Cover', caption: 'Front cover of Noodle Nights', kind: 'poster', artKind: 'poster' },
+        { label: 'Cover', caption: 'Front cover of Twirl & Spoon', kind: 'poster', artKind: 'poster' },
         { label: 'Ingredients', caption: 'Pictured ingredient pantry spread', kind: 'page', artKind: 'page-ingredients' },
         { label: 'Steps 1–3', caption: 'Illustrated steps 1 to 3', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
-        { label: 'Brown Butter', caption: 'Brown Butter Sage Noodles', kind: 'dish', artKind: 'dish' },
+        { label: 'Tomato Basil', caption: 'Slow Tomato Basil Spaghetti', kind: 'dish', artKind: 'dish' },
         { label: 'Notes page', caption: 'Kitchen rescue tips & sauce timing', kind: 'page', artKind: 'page-steps', stepNums: ['04', '05', '06'] },
       ],
       fitFacts: [
@@ -446,21 +486,21 @@ export const SITE_CONFIG = {
       ],
       fitFootnote: 'Exact times and pot sizes appear at the top of each recipe.',
       ingredientNotes:
-        'Built around dry pantry shapes, fresh garlic, butter, olive oil, and canned tomatoes you can keep on hand.',
+        'Built around dry pasta shapes, ripe tomatoes, fresh basil, garlic, mushrooms, and parmesan you can keep on hand.',
       equipmentNotes:
-        'One salted water pot, one deep skillet for tossing sauce with starchy cooking water, and tongs.',
+        'One salted water pot, one wide skillet for tossing sauce with starchy cooking water, and tongs.',
       about: [
-        'Noodle Nights brings together twenty-four soothing bowls that rely on pantry basics and gentle timing rather than fussy technique.',
+        'Twirl & Spoon brings together twenty-four soothing bowls that rely on pantry basics and gentle timing rather than fussy technique.',
         'Every spread opens with illustrated ingredients so you can lay them out once and cook without rereading a wall of paragraphs.',
       ],
       menu: [
-        { title: 'Brown Butter Sage Noodles', meta: '25 MIN · SERVES 2' },
-        { title: 'Slow Tomato Cream Penne', meta: '30 MIN · SERVES 2' },
+        { title: 'Slow Tomato Basil Spaghetti', meta: '30 MIN · SERVES 2' },
+        { title: 'Creamy Mushroom Penne', meta: '30 MIN · SERVES 2' },
         { title: 'Garlic Chili Oil Noodles', meta: '15 MIN · SERVES 2' },
       ],
       recipes: [
-        'Brown Butter Sage Noodles',
-        'Slow Tomato Cream Penne',
+        'Slow Tomato Basil Spaghetti',
+        'Creamy Mushroom Penne',
         'Garlic Chili Oil Noodles',
         'Lemon Ricotta Tagliatelle',
         'Toasted Garlic Spaghetti',
@@ -485,56 +525,65 @@ export const SITE_CONFIG = {
         'Crisp Zucchini Ribbon Pasta',
       ],
       sample: {
-        title: 'Brown Butter Sage Noodles',
-        subtitle: 'Nutty golden butter, crisp fried sage, and pasta water whisked until glossy.',
-        stats: ['25 MIN', 'SERVES 2', 'ONE PAN + POT'],
+        title: 'Slow Tomato Basil Spaghetti',
+        subtitle: 'Jammy crushed tomatoes, sweet simmered garlic, torn basil, and glossy pasta water.',
+        stats: ['30 MIN', 'SERVES 2', 'ONE PAN + POT'],
         ingredients: [
-          { name: 'Ribbon noodles', amount: '200 g' },
-          { name: 'Unsalted butter', amount: '4 tbsp' },
-          { name: 'Fresh sage leaves', amount: '12 leaves' },
-          { name: 'Garlic clove, thin sliced', amount: '2 cloves' },
-          { name: 'Parmesan, finely grated', amount: '45 g' },
-          { name: 'Black pepper', amount: '1/2 tsp' },
+          { name: 'Spaghetti', amount: '200 g' },
+          { name: 'Crushed pantry tomatoes', amount: '1 can (400 g)' },
+          { name: 'Fresh basil leaves', amount: '1 generous handful' },
+          { name: 'Garlic cloves, thinly sliced', amount: '3 cloves' },
+          { name: 'Unsalted butter', amount: '2 tbsp' },
+          { name: 'Parmesan, finely grated', amount: '40 g' },
         ],
         steps: [
           {
             num: '01',
-            title: 'Boil salted water',
-            text: 'Cook noodles 1 minute shy of tender and scoop out a mug of starchy cooking water.',
+            title: 'Simmer garlic in tomatoes',
+            text: 'Warm olive oil and butter in a wide skillet, soften garlic gently, and simmer crushed tomatoes 12 minutes.',
           },
           {
             num: '02',
-            title: 'Toast butter and sage',
-            text: 'Melt butter over medium heat until foaming smells nutty, dropping in sage leaves until crisp.',
+            title: 'Boil salted pasta water',
+            text: 'Cook spaghetti 1 minute shy of al dente and scoop out a mug of starchy cooking water before draining.',
           },
           {
             num: '03',
-            title: 'Emulsify in the pan',
-            text: 'Toss noodles with butter, splashes of pasta water, and parmesan off heat until silky.',
+            title: 'Twirl and glaze off heat',
+            text: 'Toss pasta straight into the tomato skillet with torn basil, pasta water, and parmesan until silky.',
           },
         ],
-        note: 'If your butter browns faster than expected, pull the skillet off the burner immediately and splash in two tablespoons of hot pasta water to stop the toast.',
+        note: 'If the sauce reduces thicker than you want before the spaghetti finishes, loosen it immediately with two tablespoons of warm pasta water.',
       },
     },
 
     {
-      slug: 'forty-minute-suppers',
-      title: 'Forty-Minute Suppers',
-      coverLines: ['Forty-Minute', 'Suppers'],
+      slug: 'weeknight-warmers',
+      title: 'Weeknight Warmers',
+      coverLines: ['Weeknight', 'Warmers'],
       mood: 'Tonight',
+      accentColor: '#c98a1b',
       price: 12,
       recipesCount: 30,
       pagesCount: 100,
       format: 'PDF',
-      oneLiner: 'Dinner on the table before the day runs out.',
+      oneLiner: 'Sheet-pan suppers and cozy one-bowl dinners for busy evenings.',
       bookTint: '#fbefc4',
       plateVariant: 'skillet',
-      coverSrc: undefined,
+      cover: {
+        src: '/covers/weeknight-warmers.webp',
+        src720: '/covers/weeknight-warmers-720.webp',
+        src360: '/covers/weeknight-warmers-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Weeknight Warmers illustrated cookbook cover by Warmspoon',
+      },
+      coverSrc: '/covers/weeknight-warmers-360.webp',
       gallery: [
-        { label: 'Cover', caption: 'Front cover of Forty-Minute Suppers', kind: 'poster', artKind: 'poster' },
+        { label: 'Cover', caption: 'Front cover of Weeknight Warmers', kind: 'poster', artKind: 'poster' },
         { label: 'Ingredients', caption: 'Weeknight ingredient layout', kind: 'page', artKind: 'page-ingredients' },
         { label: 'Steps 1–3', caption: 'Step-by-step sheet-pan drawings', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
-        { label: 'Sheet-Pan Chicken', caption: 'Honey Mustard Sheet-Pan Chicken', kind: 'dish', artKind: 'dish' },
+        { label: 'Sheet-Pan Bake', caption: 'Sausage & Pepper Sheet-Pan Bake', kind: 'dish', artKind: 'dish' },
       ],
       fitFacts: [
         { label: 'Time range', value: '20–40 min' },
@@ -543,22 +592,22 @@ export const SITE_CONFIG = {
       ],
       fitFootnote: 'Designed to keep sink dishes to two pieces or fewer.',
       ingredientNotes:
-        'Uses supermarket staples—boneless thighs, canned beans, quick grains, lemons, and hardy herbs.',
+        'Uses supermarket staples—smoked sausage, bell peppers, boneless chicken thighs, rice, greens, and pantry mustard.',
       equipmentNotes:
         'A rimmed half-sheet pan, a large oven-safe skillet, and one sharp chef’s knife.',
       about: [
-        'Forty-Minute Suppers keeps the mental load light after a busy workday with thirty single-pan dinners.',
-        'Prep steps run in real kitchen order—so rice simmers while you chop and proteins rest while greens wilt.',
+        'Weeknight Warmers keeps the mental load light after a busy workday with thirty sheet-pan suppers and cozy one-bowl dinners.',
+        'Prep steps run in real kitchen order—so pans roast while rice steams and glazes thicken while vegetables rest.',
       ],
       menu: [
-        { title: 'Honey Mustard Sheet-Pan Chicken', meta: '35 MIN · SERVES 2' },
-        { title: 'Crispy Chickpea Tacos', meta: '20 MIN · SERVES 2' },
-        { title: 'One-Pan Lemon Rice & Shrimp', meta: '30 MIN · SERVES 2' },
+        { title: 'Sausage & Pepper Sheet-Pan Bake', meta: '40 MIN · SERVES 2' },
+        { title: 'Veggie Fried Rice', meta: '20 MIN · SERVES 2' },
+        { title: 'Honey Mustard Chicken Tray Bake', meta: '35 MIN · SERVES 2' },
       ],
       recipes: [
-        'Honey Mustard Sheet-Pan Chicken',
-        'Crispy Chickpea Tacos',
-        'One-Pan Lemon Rice & Shrimp',
+        'Sausage & Pepper Sheet-Pan Bake',
+        'Veggie Fried Rice',
+        'Honey Mustard Chicken Tray Bake',
         'Paprika Cod & Tomatoes',
         'Skillet Sausage & White Beans',
         'Ginger Pork Lettuce Wraps',
@@ -574,7 +623,7 @@ export const SITE_CONFIG = {
         'Sweet Chili Baked Tofu',
         'Sheet-Pan Gnocchi & Peppers',
         'Creamy Mustard Pork Chops',
-        'Tomato poached Eggs in Skillet',
+        'Tomato Poached Eggs in Skillet',
         'Crisp Tortilla Soup Pot',
         'Warm Harvest Quinoa Bowl',
         'Five-Spice Peanut Noodles',
@@ -588,80 +637,89 @@ export const SITE_CONFIG = {
         'Pan-Seared Halloumi & Greens',
       ],
       sample: {
-        title: 'One-Pan Lemon Rice & Shrimp',
-        subtitle: 'Garlicky rice cooked straight in lemon broth and crowned with plump shrimp.',
-        stats: ['30 MIN', 'SERVES 2', 'ONE SKILLET'],
+        title: 'Sausage & Pepper Sheet-Pan Bake',
+        subtitle: 'Blistered bell peppers, crisp sliced potatoes, and juicy sausages roasted together on one pan.',
+        stats: ['40 MIN', 'SERVES 2', 'ONE SHEET PAN'],
         ingredients: [
-          { name: 'Large raw shrimp, peeled', amount: '250 g' },
-          { name: 'Long-grain rice', amount: '3/4 cup' },
-          { name: 'Chicken or veg broth', amount: '1.5 cups' },
-          { name: 'Lemon juice & zest', amount: '1 lemon' },
-          { name: 'Garlic cloves, minced', amount: '3 cloves' },
-          { name: 'Fresh dill or parsley', amount: '2 tbsp' },
+          { name: 'Pork or chicken sausages', amount: '4 links' },
+          { name: 'Bell peppers, thick strips', amount: '2 large' },
+          { name: 'Baby potatoes, halved', amount: '350 g' },
+          { name: 'Red onion wedges', amount: '1 medium' },
+          { name: 'Olive oil & smoked paprika', amount: '2 tbsp + 1 tsp' },
+          { name: 'Fresh parsley & lemon', amount: 'To finish' },
         ],
         steps: [
           {
             num: '01',
-            title: 'Toast garlic and rice',
-            text: 'Swirl olive oil in a skillet, stir in garlic and dry rice for 1 minute until fragrant.',
+            title: 'Start potatoes hot',
+            text: 'Toss halved potatoes with olive oil, salt, and paprika cut-side down on a preheated sheet pan for 15 minutes.',
           },
           {
             num: '02',
-            title: 'Simmer under cover',
-            text: 'Pour in hot broth and lemon zest, cover tightly, and simmer gently for 14 minutes.',
+            title: 'Add sausages and peppers',
+            text: 'Scatter onions, peppers, and sausages across the pan and roast 20 minutes until deeply caramelized.',
           },
           {
             num: '03',
-            title: 'Steam the shrimp',
-            text: 'Tuck seasoned shrimp across the top, re-cover 4 minutes until pink, and finish with herbs.',
+            title: 'Brighten at the table',
+            text: 'Squeeze fresh lemon over the hot tray and finish with chopped parsley.',
           },
         ],
-        note: 'Do not lift the lid while rice simmers—the trapped steam finishes the grains evenly without scorching.',
+        note: 'Laying potatoes cut-side down against a hot tray builds crisp golden crusts without needing to flip.',
       },
     },
 
     {
-      slug: 'full-and-fueled',
-      title: 'Full & Fueled',
-      coverLines: ['Full &', 'Fueled'],
+      slug: 'strong-and-simple',
+      title: 'Strong & Simple',
+      coverLines: ['Strong &', 'Simple'],
       mood: 'Tonight',
+      accentColor: '#9b2f5f',
       price: 14,
       recipesCount: 24,
       pagesCount: 88,
       format: 'PDF',
-      oneLiner: 'High-protein meals that taste like a treat.',
+      oneLiner: 'High-protein breakfasts, wraps and bowls that taste like a treat.',
       bookTint: '#e6ecf6',
       plateVariant: 'protein',
-      coverSrc: undefined,
+      cover: {
+        src: '/covers/strong-and-simple.webp',
+        src720: '/covers/strong-and-simple-720.webp',
+        src360: '/covers/strong-and-simple-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Strong & Simple illustrated cookbook cover by Warmspoon',
+      },
+      coverSrc: '/covers/strong-and-simple-360.webp',
       gallery: [
-        { label: 'Cover', caption: 'Front cover of Full & Fueled', kind: 'poster', artKind: 'poster' },
+        { label: 'Cover', caption: 'Front cover of Strong & Simple', kind: 'poster', artKind: 'poster' },
         { label: 'Ingredients', caption: 'High-protein pantry & cold fridge spread', kind: 'page', artKind: 'page-ingredients' },
-        { label: 'Steps 1–3', caption: 'Quick bowl assembly illustrations', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
-        { label: 'Chicken Bowl', caption: 'Greek Yogurt Chicken Bowls', kind: 'dish', artKind: 'dish' },
+        { label: 'Steps 1–3', caption: 'Wrap & bowl assembly illustrations', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
+        { label: 'Chicken Pita', caption: 'Chicken Pita with Garlic Yogurt', kind: 'dish', artKind: 'dish' },
       ],
       fitFacts: [
-        { label: 'Time range', value: '10–35 min' },
-        { label: 'Servings', value: '1 to 2 bowls' },
+        { label: 'Time range', value: '5–30 min' },
+        { label: 'Servings', value: '1 to 2 plates' },
         { label: 'Equipment', value: 'Skillet + bowl' },
       ],
       fitFootnote: 'Every recipe lists estimated protein grams and calorie totals.',
       ingredientNotes:
-        'Greek yogurt, eggs, cottage cheese, lentils, chicken breast, tofu, and crisp produce that pack cleanly.',
+        'Greek yogurt, oats, peanut butter, chicken tenderloins, warm pitas, berries, and crisp cucumbers.',
       equipmentNotes:
-        'Just a nonstick skillet, blender jar, and mixing bowls—no air-fryer required.',
+        'Just a nonstick skillet, jars for oats, and mixing bowls—no specialty appliances needed.',
       about: [
-        'Full & Fueled skips chalky shakes and dry meal prep for twenty-four satisfying breakfasts, bowls, and snacks.',
+        'Strong & Simple skips chalky shakes and dry meal prep for twenty-four high-protein breakfasts, wraps, and bowls.',
         'Ingredient-based protein and energy estimates sit neatly at the top corner of every recipe.',
       ],
       menu: [
-        { title: 'Greek Yogurt Chicken Bowls', meta: '30 MIN · SERVES 2' },
-        { title: 'Egg & Feta Breakfast Wraps', meta: '15 MIN · SERVES 2' },
-        { title: 'Cottage Cheese Berry Parfaits', meta: '10 MIN · SERVES 2' },
+        { title: 'Peanut Butter Banana Overnight Oats', meta: '10 MIN · SERVES 1' },
+        { title: 'Chicken Pita with Garlic Yogurt', meta: '25 MIN · SERVES 2' },
+        { title: 'Raspberry Yogurt Bowls', meta: '5 MIN · SERVES 2' },
       ],
       recipes: [
-        'Greek Yogurt Chicken Bowls',
-        'Egg & Feta Breakfast Wraps',
-        'Cottage Cheese Berry Parfaits',
+        'Peanut Butter Banana Overnight Oats',
+        'Chicken Pita with Garlic Yogurt',
+        'Raspberry Yogurt Bowls',
         'Whipped Ricotta Toast',
         'Crispy Edamame Rice Bowls',
         'Lemon Herb Turkey Meatballs',
@@ -685,56 +743,65 @@ export const SITE_CONFIG = {
         'Maple Greek Yogurt Dip',
       ],
       sample: {
-        title: 'Greek Yogurt Chicken Bowls',
-        subtitle: 'Spiced tender chicken over crisp cucumber, warm grains, and lemony yogurt drizzle.',
-        stats: ['30 MIN', 'SERVES 2', 'ONE SKILLET'],
+        title: 'Chicken Pita with Garlic Yogurt',
+        subtitle: 'Warm charred pitas folded around spiced tender chicken, cool cucumber, and garlicky yogurt.',
+        stats: ['25 MIN', 'SERVES 2', 'ONE SKILLET'],
         ingredients: [
           { name: 'Chicken tenderloins', amount: '300 g' },
           { name: 'Plain Greek yogurt', amount: '1/2 cup' },
+          { name: 'Warm pocket pitas', amount: '2 rounds' },
           { name: 'Persian cucumbers', amount: '2 small' },
-          { name: 'Cooked quinoa or rice', amount: '1.5 cups' },
           { name: 'Oregano & paprika', amount: '1 tsp each' },
-          { name: 'Lemon wedge', amount: '2 wedges' },
+          { name: 'Grated garlic & lemon', amount: '1 clove + 1 wedge' },
         ],
         steps: [
           {
             num: '01',
             title: 'Season and sear chicken',
-            text: 'Coat chicken in olive oil, oregano, paprika, and salt, then sear 4 minutes per side.',
+            text: 'Coat chicken in olive oil, oregano, paprika, and salt, then sear 4 minutes per side until golden.',
           },
           {
             num: '02',
-            title: 'Whisk the cool sauce',
-            text: 'Stir Greek yogurt with lemon juice, garlic pinch, and cold water until drizzle-thin.',
+            title: 'Whisk garlic yogurt sauce',
+            text: 'Stir Greek yogurt with grated garlic, lemon juice, and cold water until spoonable.',
           },
           {
             num: '03',
-            title: 'Layer warm and cold',
-            text: 'Pile warm grains, diced cucumber, sliced chicken, and generous spoonfuls of yogurt sauce.',
+            title: 'Tuck into warm pitas',
+            text: 'Warm pitas briefly in the skillet, slice chicken, and pack with diced cucumbers and sauce.',
           },
         ],
-        note: 'Rest the seared chicken on a wooden board for 3 minutes before slicing so juices stay inside.',
+        note: 'Rest seared chicken on a wooden board for 3 minutes before slicing so juices stay inside.',
       },
     },
 
     {
-      slug: 'fire-and-butter',
-      title: 'Fire & Butter',
-      coverLines: ['Fire &', 'Butter'],
+      slug: 'steak-for-two',
+      title: 'Steak for Two',
+      coverLines: ['Steak for', 'Two'],
       mood: 'Cozy',
+      accentColor: '#8d1f3f',
       price: 14,
       recipesCount: 18,
       pagesCount: 72,
       format: 'PDF',
-      oneLiner: 'Seared, sizzled and finished with something buttery.',
+      oneLiner: 'A skillet-seared steak night, with every side sorted.',
       bookTint: '#f4ecd8',
       plateVariant: 'steak',
-      coverSrc: undefined,
+      cover: {
+        src: '/covers/steak-for-two.webp',
+        src720: '/covers/steak-for-two-720.webp',
+        src360: '/covers/steak-for-two-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Steak for Two illustrated cookbook cover by Warmspoon',
+      },
+      coverSrc: '/covers/steak-for-two-360.webp',
       gallery: [
-        { label: 'Cover', caption: 'Front cover of Fire & Butter', kind: 'poster', artKind: 'poster' },
+        { label: 'Cover', caption: 'Front cover of Steak for Two', kind: 'poster', artKind: 'poster' },
         { label: 'Ingredients', caption: 'Cuts, butter, and pan aromatics', kind: 'page', artKind: 'page-ingredients' },
         { label: 'Steps 1–3', caption: 'Cast-iron searing illustrations', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
-        { label: 'Pepper Steak', caption: 'Pepper Steak with Herb Butter', kind: 'dish', artKind: 'dish' },
+        { label: 'Herb Steak', caption: 'Garlic Herb Butter Steak', kind: 'dish', artKind: 'dish' },
       ],
       fitFacts: [
         { label: 'Time range', value: '10–45 min' },
@@ -743,22 +810,22 @@ export const SITE_CONFIG = {
       ],
       fitFootnote: 'Includes cast-iron smoke control and rest-time cheat notes.',
       ingredientNotes:
-        'Flank, sirloin, ribeye, salted cultured butter, whole peppercorns, fresh thyme, and baby potatoes.',
+        'Sirloin, ribeye, flank cuts, salted butter, cracked peppercorns, fresh thyme, garlic cloves, and baby potatoes.',
       equipmentNotes:
         'A heavy skillet (cast iron or stainless steel), tongs, and a butter-basting spoon.',
       about: [
-        'Fire & Butter walks through golden crusts, calm heat control, and five-minute compound butters without kitchen guesswork.',
-        'Sides like blistered green beans and crisp smashed potatoes are timed right alongside the main sear.',
+        'Steak for Two walks through golden crusts, calm heat control, and five-minute compound butters without kitchen guesswork.',
+        'Sides like crispy smashed potatoes and pepper pan sauce are timed right alongside the main sear.',
       ],
       menu: [
-        { title: 'Pepper Steak with Herb Butter', meta: '35 MIN · SERVES 2' },
-        { title: 'Crisp Smashed Potatoes', meta: '45 MIN · SERVES 2' },
-        { title: 'Garlic Green Beans', meta: '10 MIN · SERVES 2' },
+        { title: 'Garlic Herb Butter Steak', meta: '35 MIN · SERVES 2' },
+        { title: 'Crispy Smashed Potatoes', meta: '45 MIN · SERVES 2' },
+        { title: 'Pepper Pan Sauce', meta: '10 MIN · SERVES 2' },
       ],
       recipes: [
-        'Pepper Steak with Herb Butter',
-        'Crisp Smashed Potatoes',
-        'Garlic Green Beans',
+        'Garlic Herb Butter Steak',
+        'Crispy Smashed Potatoes',
+        'Pepper Pan Sauce',
         'Cast-Iron Ribeye for Two',
         'Shallot Pan Sauce Skirt Steak',
         'Mustard Crust Pork Tenderloin',
@@ -776,8 +843,8 @@ export const SITE_CONFIG = {
         'Warm Brioche Garlic Bread',
       ],
       sample: {
-        title: 'Pepper Steak with Herb Butter',
-        subtitle: 'Crackling peppercorn crust basted with melted garlic and thyme butter.',
+        title: 'Garlic Herb Butter Steak',
+        subtitle: 'Crackling salted crust basted with foaming thyme and smashed garlic butter.',
         stats: ['35 MIN', 'SERVES 2', 'CAST IRON'],
         ingredients: [
           { name: 'Thick sirloin steak', amount: '2 steaks' },
@@ -790,13 +857,13 @@ export const SITE_CONFIG = {
         steps: [
           {
             num: '01',
-            title: 'Pat dry and press pepper',
+            title: 'Pat dry and season well',
             text: 'Blot steaks completely dry with paper towels, season with salt, and press pepper onto both faces.',
           },
           {
             num: '02',
             title: 'Sear without poking',
-            text: 'Lay steaks in a smoking-hot oiled skillet for 3 minutes before flipping once.',
+            text: 'Lay steaks in a hot oiled skillet for 3 minutes before flipping once.',
           },
           {
             num: '03',
@@ -809,47 +876,56 @@ export const SITE_CONFIG = {
     },
 
     {
-      slug: 'rice-rolled-bowled',
-      title: 'Rice, Rolled & Bowled',
-      coverLines: ['Rice, Rolled', '& Bowled'],
+      slug: 'rolled-up',
+      title: 'Rolled Up',
+      coverLines: ['Rolled', 'Up'],
       mood: 'Fresh',
+      accentColor: '#2f5fa8',
       price: 12,
       recipesCount: 20,
       pagesCount: 76,
       format: 'PDF',
-      oneLiner: 'Colorful sushi-night bowls and first little rolls.',
+      oneLiner: 'Sushi-night bowls and first little rolls, made easy.',
       bookTint: '#fbefc4',
       plateVariant: 'sushi',
-      coverSrc: undefined,
+      cover: {
+        src: '/covers/rolled-up.webp',
+        src720: '/covers/rolled-up-720.webp',
+        src360: '/covers/rolled-up-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Rolled Up illustrated cookbook cover by Warmspoon',
+      },
+      coverSrc: '/covers/rolled-up-360.webp',
       gallery: [
-        { label: 'Cover', caption: 'Front cover of Rice, Rolled & Bowled', kind: 'poster', artKind: 'poster' },
+        { label: 'Cover', caption: 'Front cover of Rolled Up', kind: 'poster', artKind: 'poster' },
         { label: 'Ingredients', caption: 'Seasoned rice & crisp fillings', kind: 'page', artKind: 'page-ingredients' },
         { label: 'Steps 1–3', caption: 'Rolling mat & bowl-building guide', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
-        { label: 'Salmon Bowl', caption: 'Salmon Rice Bowls', kind: 'dish', artKind: 'dish' },
+        { label: 'Teriyaki Bowl', caption: 'Teriyaki Chicken Rice Bowls', kind: 'dish', artKind: 'dish' },
       ],
       fitFacts: [
-        { label: 'Time range', value: '25–55 min' },
+        { label: 'Time range', value: '5–50 min' },
         { label: 'Servings', value: 'Makes 2' },
         { label: 'Equipment', value: 'Pot + towel or mat' },
       ],
       fitFootnote: 'No bamboo mat needed—clean kitchen towel instructions included.',
       ingredientNotes:
-        'Short-grain rice, rice vinegar, nori sheets, avocado, cucumber, crisp tofu, and cooked or cured salmon.',
+        'Short-grain rice, rice vinegar, nori sheets, avocado, cucumber, glazed chicken, and toasted sesame.',
       equipmentNotes:
         'A lidded rice pot, a wide bowl for fanning sushi rice, and a damp knife for slicing rolls cleanly.',
       about: [
-        'Rice, Rolled & Bowled breaks down sushi rice ratios and calm vegetable slicing for joyful home sushi nights.',
-        'Half the book focuses on no-roll bowls and hand cones so dinner still happens fast when you want zero fuss.',
+        'Rolled Up breaks down sushi rice ratios and calm vegetable slicing for joyful home sushi nights.',
+        'Includes both easy first rolls and no-roll rice bowls when you want dinner on the table faster.',
       ],
       menu: [
-        { title: 'Salmon Rice Bowls', meta: '55 MIN · MAKES 2' },
-        { title: 'Cucumber Avocado Rolls', meta: '50 MIN · MAKES 2' },
-        { title: 'Sesame Tofu Bowls', meta: '40 MIN · SERVES 2' },
+        { title: 'Teriyaki Chicken Rice Bowls', meta: '45 MIN · SERVES 2' },
+        { title: 'Cucumber Avocado Rolls', meta: '50 MIN · MAKES 2 ROLLS' },
+        { title: 'Sesame Soy Dipping Sauce', meta: '5 MIN · SERVES 2' },
       ],
       recipes: [
-        'Salmon Rice Bowls',
+        'Teriyaki Chicken Rice Bowls',
         'Cucumber Avocado Rolls',
-        'Sesame Tofu Bowls',
+        'Sesame Soy Dipping Sauce',
         'Spicy Tuna Crispy Rice',
         'Tamago Sweet Egg Rolls',
         'Teriyaki Shiitake Hand Rolls',
@@ -861,7 +937,7 @@ export const SITE_CONFIG = {
         'Avocado Scallion Onigiri',
         'Peanut Crusted Tofu Rolls',
         'Ginger Scallion Tuna Bowls',
-        'Warm Teriyaki Chicken Bowls',
+        'Salmon Sushi Bowls',
         'Quick Pickled Cucumbers',
         'Sesame Wakame Salad',
         'Yuzu Soy Dipping Trio',
@@ -902,23 +978,32 @@ export const SITE_CONFIG = {
     },
 
     {
-      slug: 'blend-hour',
-      title: 'Blend Hour',
-      coverLines: ['Blend', 'Hour'],
+      slug: 'blend-and-bloom',
+      title: 'Blend & Bloom',
+      coverLines: ['Blend &', 'Bloom'],
       mood: 'Sippable',
+      accentColor: '#7a3f9d',
       price: 9,
       recipesCount: 25,
       pagesCount: 60,
       format: 'PDF',
-      oneLiner: 'Fruity, creamy, chocolatey glasses in five minutes.',
+      oneLiner: 'Fruity, creamy smoothies in five minutes flat.',
       bookTint: '#e6ecf6',
       plateVariant: 'glass',
-      coverSrc: undefined,
+      cover: {
+        src: '/covers/blend-and-bloom.webp',
+        src720: '/covers/blend-and-bloom-720.webp',
+        src360: '/covers/blend-and-bloom-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Blend & Bloom illustrated cookbook cover by Warmspoon',
+      },
+      coverSrc: '/covers/blend-and-bloom-360.webp',
       gallery: [
-        { label: 'Cover', caption: 'Front cover of Blend Hour', kind: 'poster', artKind: 'poster' },
+        { label: 'Cover', caption: 'Front cover of Blend & Bloom', kind: 'poster', artKind: 'poster' },
         { label: 'Ingredients', caption: 'Frozen fruit & freezer drawer guide', kind: 'page', artKind: 'page-ingredients' },
         { label: 'Steps 1–3', caption: 'Layering order for thick blends', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
-        { label: 'Peach Cooler', caption: 'Peach Cream Cooler', kind: 'dish', artKind: 'dish' },
+        { label: 'Mango Sunrise', caption: 'Mango Sunrise', kind: 'dish', artKind: 'dish' },
       ],
       fitFacts: [
         { label: 'Time range', value: '5 min' },
@@ -927,22 +1012,22 @@ export const SITE_CONFIG = {
       ],
       fitFootnote: 'Written for single-serve portions with zero leftover sludge.',
       ingredientNotes:
-        'Frozen peaches, ripe bananas, oat or dairy milk, yogurt, cocoa, nut butter, and ice cubes.',
+        'Frozen mango, wild blueberries, strawberries, lime, oat or dairy milk, yogurt, honey, and ice cubes.',
       equipmentNotes:
-        'Any standard countertop or personal bullet blender plus a wide straw or spoon.',
+        'Any standard countertop or personal bullet blender plus a tall glass and wide straw.',
       about: [
-        'Blend Hour gives exact ratios so every smoothie, milk shake, or iced refresher lands at the right thickness on the first spin.',
-        'Flip between sunny fruit blends, chocolate afternoon pick-me-ups, and bright greens.',
+        'Blend & Bloom gives exact ratios so every smoothie, cooler, or creamy fruit glass lands at the right thickness on the first spin.',
+        'Flip between golden mango blends, berry swirls, and bright afternoon coolers.',
       ],
       menu: [
-        { title: 'Peach Cream Cooler', meta: '5 MIN · 1 GLASS' },
-        { title: 'Cocoa Banana Shake', meta: '5 MIN · 1 GLASS' },
-        { title: 'Green Apple Zinger', meta: '5 MIN · 1 GLASS' },
+        { title: 'Mango Sunrise', meta: '5 MIN · 1 GLASS' },
+        { title: 'Blueberry Cloud', meta: '5 MIN · 1 GLASS' },
+        { title: 'Strawberry Lime Cooler', meta: '5 MIN · 1 GLASS' },
       ],
       recipes: [
-        'Peach Cream Cooler',
-        'Cocoa Banana Shake',
-        'Green Apple Zinger',
+        'Mango Sunrise',
+        'Blueberry Cloud',
+        'Strawberry Lime Cooler',
         'Strawberry Oat Whip',
         'Mango Coconut Lassi',
         'Peanut Butter Cup Blend',
@@ -967,16 +1052,16 @@ export const SITE_CONFIG = {
         'Vanilla Tahini Cloud',
       ],
       sample: {
-        title: 'Peach Cream Cooler',
-        subtitle: 'Velvety frozen peaches spun with cold milk, vanilla yogurt, and a pinch of honey.',
+        title: 'Mango Sunrise',
+        subtitle: 'Velvety frozen mango spun with cold milk, vanilla yogurt, mint, and a squeeze of lime.',
         stats: ['5 MIN', '1 GLASS', 'BLENDER'],
         ingredients: [
-          { name: 'Frozen sliced peaches', amount: '1 cup' },
+          { name: 'Frozen diced mango', amount: '1 cup' },
           { name: 'Cold milk or oat milk', amount: '3/4 cup' },
           { name: 'Vanilla Greek yogurt', amount: '2 tbsp' },
           { name: 'Runny honey', amount: '1 tsp' },
-          { name: 'Lemon juice squeeze', amount: '1/2 tsp' },
-          { name: 'Ice cubes', amount: '3 cubes' },
+          { name: 'Fresh lime squeeze', amount: '1/2 tsp' },
+          { name: 'Ice cubes & mint sprig', amount: '3 cubes' },
         ],
         steps: [
           {
@@ -986,37 +1071,46 @@ export const SITE_CONFIG = {
           },
           {
             num: '02',
-            title: 'Add yogurt and fruit',
-            text: 'Spoon in yogurt, honey, lemon, frozen peaches, and ice.',
+            title: 'Add yogurt and mango',
+            text: 'Spoon in yogurt, honey, lime, frozen mango cubes, and ice.',
           },
           {
             num: '03',
             title: 'Spin until pale gold',
-            text: 'Blend on high 35 seconds until velvety, pouring immediately into a chilled glass.',
+            text: 'Blend on high 35 seconds until velvety, pouring into a chilled glass topped with mango.',
           },
         ],
-        note: 'Pouring liquid in before frozen fruit keeps cheaper blenders from jamming around the blades.',
+        note: 'Pouring liquid in before frozen fruit keeps smaller blenders from jamming around the blades.',
       },
     },
 
     {
-      slug: 'sugar-and-spoon',
-      title: 'Sugar & Spoon',
-      coverLines: ['Sugar &', 'Spoon'],
+      slug: 'sweet-spoonfuls',
+      title: 'Sweet Spoonfuls',
+      coverLines: ['Sweet', 'Spoonfuls'],
       mood: 'Sweet',
+      accentColor: '#c24d5b',
       price: 12,
       recipesCount: 24,
       pagesCount: 80,
       format: 'PDF',
-      oneLiner: 'Small-batch bakes and spoonable treats.',
+      oneLiner: 'Small-batch cookies, muffins and spoonable chocolate treats.',
       bookTint: '#f4ecd8',
       plateVariant: 'sweet',
-      coverSrc: undefined,
+      cover: {
+        src: '/covers/sweet-spoonfuls.webp',
+        src720: '/covers/sweet-spoonfuls-720.webp',
+        src360: '/covers/sweet-spoonfuls-360.webp',
+        width: 1080,
+        height: 1350,
+        alt: 'Sweet Spoonfuls illustrated cookbook cover by Warmspoon',
+      },
+      coverSrc: '/covers/sweet-spoonfuls-360.webp',
       gallery: [
-        { label: 'Cover', caption: 'Front cover of Sugar & Spoon', kind: 'poster', artKind: 'poster' },
+        { label: 'Cover', caption: 'Front cover of Sweet Spoonfuls', kind: 'poster', artKind: 'poster' },
         { label: 'Ingredients', caption: 'One-bowl baking pantry grid', kind: 'page', artKind: 'page-ingredients' },
         { label: 'Steps 1–3', caption: 'Small-batch cookie dough steps', kind: 'page', artKind: 'page-steps', stepNums: ['01', '02', '03'] },
-        { label: 'Oat Cookies', caption: 'Brown Sugar Oat Cookies', kind: 'dish', artKind: 'dish' },
+        { label: 'Chunk Cookies', caption: 'Salted Chocolate Chunk Cookies', kind: 'dish', artKind: 'dish' },
       ],
       fitFacts: [
         { label: 'Time range', value: '15–50 min' },
@@ -1025,22 +1119,22 @@ export const SITE_CONFIG = {
       ],
       fitFootnote: 'Sized for modest ovens and Tuesday cravings—no giant sheet cakes.',
       ingredientNotes:
-        'Butter, brown sugar, rolled oats, dark chocolate bars, fresh lemons, cream, and vanilla bean paste.',
+        'Butter, brown sugar, chopped dark chocolate, flaky sea salt, rolled oats, blueberries, and heavy cream.',
       equipmentNotes:
-        'A baking tray, mixing bowl, whisk, and small oven-safe ramekins or custard cups.',
+        'A small baking tray, mixing bowl, whisk, muffin tin, and two custard cups.',
       about: [
-        'Sugar & Spoon keeps desserts warm, manageable, and sized so you do not end up eating tray-bakes for six straight days.',
-        'Includes crisp cookies for six, two-person spoon puddings, and no-bake refrigerator cups.',
+        'Sweet Spoonfuls keeps desserts warm, manageable, and sized so you do not end up eating tray-bakes for six straight days.',
+        'Includes crisp cookies for six, sugar-top blueberry muffins, and two-person spoonable chocolate treats.',
       ],
       menu: [
-        { title: 'Brown Sugar Oat Cookies', meta: '50 MIN · MAKES 6' },
-        { title: 'Lemon Curd Cups', meta: '25 MIN · SERVES 2' },
+        { title: 'Salted Chocolate Chunk Cookies', meta: '50 MIN · MAKES 6' },
         { title: 'Chocolate Pot de Crème', meta: '30 MIN · SERVES 2' },
+        { title: 'Blueberry Sugar-Top Muffins', meta: '35 MIN · MAKES 6' },
       ],
       recipes: [
-        'Brown Sugar Oat Cookies',
-        'Lemon Curd Cups',
+        'Salted Chocolate Chunk Cookies',
         'Chocolate Pot de Crème',
+        'Blueberry Sugar-Top Muffins',
         'Warm Blueberry Mug Crumble',
         'Single-Loaf Banana Bread',
         'Salted Honey Almond Bark',
@@ -1064,16 +1158,16 @@ export const SITE_CONFIG = {
         'Vanilla Bean Rice Pudding',
       ],
       sample: {
-        title: 'Brown Sugar Oat Cookies',
-        subtitle: 'Chewy toasted-oat edges packed with dark brown sugar and flaky sea salt.',
+        title: 'Salted Chocolate Chunk Cookies',
+        subtitle: 'Crisp toasted edges, melty dark chocolate puddles, and flaky sea salt on top.',
         stats: ['50 MIN', 'MAKES 6', 'ONE BOWL'],
         ingredients: [
           { name: 'Unsalted butter, melted', amount: '5 tbsp' },
           { name: 'Packed dark brown sugar', amount: '1/2 cup' },
-          { name: 'Rolled oats', amount: '1/2 cup' },
-          { name: 'All-purpose flour', amount: '1/2 cup' },
+          { name: 'Chopped dark chocolate', amount: '80 g' },
+          { name: 'All-purpose flour', amount: '2/3 cup' },
           { name: 'Egg yolk', amount: '1 large' },
-          { name: 'Chopped dark chocolate', amount: '60 g' },
+          { name: 'Flaky sea salt', amount: '1 pinch' },
         ],
         steps: [
           {
@@ -1083,16 +1177,16 @@ export const SITE_CONFIG = {
           },
           {
             num: '02',
-            title: 'Fold oats and chocolate',
-            text: 'Stir in flour, baking soda pinch, rolled oats, and chopped chocolate, then chill 15 minutes.',
+            title: 'Fold flour and chocolate chunks',
+            text: 'Stir in flour, baking soda pinch, and hand-chopped chocolate chunks, then chill 15 minutes.',
           },
           {
             num: '03',
             title: 'Bake six big mounds',
-            text: 'Scoop onto parchment and bake at 350°F for 11 minutes until edges brown.',
+            text: 'Scoop onto parchment, sprinkle flaky sea salt, and bake at 350°F for 11 minutes.',
           },
         ],
-        note: 'Scoop centers slightly soft out of the oven—they firm up on the warm tray while cooling.',
+        note: 'Pull the tray while centers still look slightly soft—they finish setting on the warm sheet.',
       },
     },
   ] as ProductItem[],
@@ -1138,7 +1232,7 @@ export const SITE_CONFIG = {
       sections: [
         {
           heading: 'Free sampler emails',
-          body: 'When you ask for The Little Spoonful, we use your email address to send the sampler PDF and occasional new Warmspoon recipes or cookbook notes.',
+          body: 'When you ask for Pull Up a Chair, we use your email address to send the sampler PDF and occasional new Warmspoon recipes or cookbook notes.',
         },
         {
           heading: 'Easy unsubscribe',
@@ -1182,19 +1276,27 @@ export const SITE_CONFIG = {
     } as PolicyPageData,
 
     freeCookbook: {
-      documentTitle: 'The Little Spoonful',
+      documentTitle: 'Pull Up a Chair',
+      ogImage: '/covers/pull-up-a-chair.webp',
       eyebrow: 'A FREE SPOONFUL',
-      title: 'The Little Spoonful.',
+      title: 'Pull Up a Chair.',
       intro:
-        'Six complete recipes pulled straight from across the Warmspoon shelf—every ingredient pictured and every step drawn out.',
+        'Five complete recipes pulled straight from across the Warmspoon shelf—every ingredient pictured and every step drawn out.',
+      recipes: [
+        'Garlic Chili Spaghetti',
+        'Chicken Pita with Garlic Yogurt',
+        'Mango Sunrise Smoothie',
+        'Sausage & Pepper Sheet-Pan Bake',
+        'Chocolate Chunk Cookies',
+      ],
       sections: [
         {
           heading: 'What is tucked inside',
-          body: 'Includes Brown Butter Sage Noodles, One-Pan Lemon Rice & Shrimp, Greek Yogurt Chicken Bowls, Crisp Smashed Potatoes, Peach Cream Cooler, and Brown Sugar Oat Cookies.',
+          body: 'Each recipe includes a pictured ingredients grid, step-by-step drawings, and warm kitchen notes—straight from our shelf.',
         },
         {
           heading: 'Yours to keep',
-          body: 'Drop your email in the free sampler box on the homepage to get the six-recipe PDF immediately with no subscription attached.',
+          body: 'Drop your email in the free sampler box on the homepage to get the five-recipe PDF immediately with no subscription attached.',
         },
       ],
       cta: {

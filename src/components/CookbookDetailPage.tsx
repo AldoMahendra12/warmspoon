@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { SITE_CONFIG, type ProductItem } from '../config';
 import { findProductBySlug, getRelatedProducts } from '../utils/catalog';
 import { ArtPlaceholder } from './ArtPlaceholder';
+import { CoverImage } from './CoverImage';
 import { FAQ } from './FAQ';
 import { ArrowIcon, BackArrowIcon, DownloadIcon } from './Icons';
 import { ImageLightbox } from './ImageLightbox';
@@ -41,10 +42,14 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
 
   useEffect(() => {
     const descMeta = document.querySelector('meta[name="description"]');
+    const ogImageMeta = document.querySelector('meta[property="og:image"]');
     if (!product) {
       document.title = `Cookbook not found | ${SITE_CONFIG.brand.name}`;
       if (descMeta) {
         descMeta.setAttribute('content', SITE_CONFIG.meta.defaultDescription);
+      }
+      if (ogImageMeta) {
+        ogImageMeta.setAttribute('content', '/covers/twirl-and-spoon.webp');
       }
       return;
     }
@@ -52,6 +57,9 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
     document.title = `${product.title} | Digital Cookbook | ${SITE_CONFIG.brand.name}`;
     if (descMeta && product.about[0]) {
       descMeta.setAttribute('content', product.about[0]);
+    }
+    if (ogImageMeta && product.cover) {
+      ogImageMeta.setAttribute('content', product.cover.src);
     }
   }, [product]);
 
@@ -88,8 +96,13 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
     return <NotFoundPage />;
   }
 
-  const gallery = product.gallery;
-  const selectedImage = gallery[selectedIndex] ?? gallery[0];
+  const hasSrc = (src?: string): src is string =>
+    Boolean(src && src.trim().length > 0);
+  const visibleGallery = SITE_CONFIG.showPlaceholders
+    ? product.gallery
+    : product.gallery.filter((item, idx) => idx === 0 || hasSrc(item.src));
+
+  const selectedImage = visibleGallery[selectedIndex] ?? visibleGallery[0];
   const selectedArtKind =
     selectedImage.artKind ??
     (selectedImage.kind === 'poster'
@@ -104,6 +117,8 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
       : selectedImage.kind === 'dish'
       ? 'gallery-stage is-dish'
       : 'gallery-stage is-page';
+
+  const hasGalleryRail = visibleGallery.length > 1;
 
   const relatedProducts = getRelatedProducts(
     SITE_CONFIG.products,
@@ -122,51 +137,67 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
 
       {/* Product Hero */}
       <section className="wrap pdp-hero">
-        <div className="pdp-gallery">
-          <div
-            className="gallery-rail"
-            role="group"
-            aria-label="Choose a product preview image"
-          >
-            {gallery.map((item, idx) => {
-              const thumbKind =
-                item.artKind ??
-                (item.kind === 'poster'
-                  ? 'poster'
-                  : item.kind === 'dish'
-                  ? 'dish'
-                  : 'page-ingredients');
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  className="gallery-thumb"
-                  aria-pressed={selectedIndex === idx}
-                  aria-controls="product-stage"
-                  onClick={() => setSelectedIndex(idx)}
-                >
-                  <span className="gallery-thumb-art" aria-hidden="true">
-                    <ArtPlaceholder
-                      kind={thumbKind}
-                      src={item.src}
-                      product={product}
-                      title={product.sample.title}
-                      stepNums={item.stepNums}
-                      decorative
-                    />
-                  </span>
-                  <span className="gallery-thumb-label">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className={hasGalleryRail ? 'pdp-gallery' : 'pdp-gallery is-single'}>
+          {hasGalleryRail ? (
+            <div
+              className="gallery-rail"
+              role="group"
+              aria-label="Choose a product preview image"
+              style={{ '--book-accent': product.accentColor } as React.CSSProperties}
+            >
+              {visibleGallery.map((item, idx) => {
+                const thumbKind =
+                  item.artKind ??
+                  (item.kind === 'poster'
+                    ? 'poster'
+                    : item.kind === 'dish'
+                    ? 'dish'
+                    : 'page-ingredients');
+                const isPosterThumb = thumbKind === 'poster' && !item.src && Boolean(product.cover);
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="gallery-thumb"
+                    aria-pressed={selectedIndex === idx}
+                    aria-controls="product-stage"
+                    onClick={() => setSelectedIndex(idx)}
+                  >
+                    <span className="gallery-thumb-art" aria-hidden="true">
+                      {isPosterThumb ? (
+                        <CoverImage
+                          product={product}
+                          variant="thumb360"
+                          decorative
+                        />
+                      ) : (
+                        <ArtPlaceholder
+                          kind={thumbKind}
+                          src={item.src}
+                          product={product}
+                          title={product.sample.title}
+                          stepNums={item.stepNums}
+                          decorative
+                        />
+                      )}
+                    </span>
+                    <span className="gallery-thumb-label">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           <div className="gallery-stage-col">
             <button
               id="product-stage"
               type="button"
               className={stageClass}
-              style={{ background: product.bookTint }}
+              style={
+                selectedImage.kind === 'poster'
+                  ? undefined
+                  : { background: product.bookTint }
+              }
               aria-label="Enlarge selected product image"
               onClick={() => setLightboxOpen(true)}
             >
@@ -196,7 +227,14 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
         </div>
 
         <div className="pdp-details">
-          <span className="mood-pill">{product.mood}</span>
+          <span className="mood-pill">
+            <span
+              className="mood-dot"
+              style={{ backgroundColor: product.accentColor }}
+              aria-hidden="true"
+            />
+            {product.mood}
+          </span>
           <h1>{product.title}</h1>
           <p className="pdp-one-liner">{product.oneLiner}</p>
 
@@ -294,29 +332,34 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
         </div>
 
         <div className="cooking-grid">
-          {product.menu.map((item, idx) => (
-            <article
-              key={item.title}
-              className="cooking-card"
-              data-reveal
-              style={{ '--reveal-delay': `${idx * 80}ms` } as React.CSSProperties}
-            >
-              <div className="cooking-card-media">
-                <ArtPlaceholder
-                  kind="dish"
-                  ratio="3 / 2"
-                  src={item.src}
-                  product={product}
-                  dishIndex={idx}
-                  alt={item.title}
-                />
-              </div>
-              <div className="cooking-card-body">
-                <span className="eyebrow">{item.meta}</span>
-                <h3>{item.title}</h3>
-              </div>
-            </article>
-          ))}
+          {product.menu.map((item, idx) => {
+            const showMenuMedia = SITE_CONFIG.showPlaceholders || hasSrc(item.src);
+            return (
+              <article
+                key={item.title}
+                className="cooking-card"
+                data-reveal
+                style={{ '--reveal-delay': `${idx * 80}ms` } as React.CSSProperties}
+              >
+                {showMenuMedia ? (
+                  <div className="cooking-card-media">
+                    <ArtPlaceholder
+                      kind="dish"
+                      ratio="3 / 2"
+                      src={item.src}
+                      product={product}
+                      dishIndex={idx}
+                      alt={item.title}
+                    />
+                  </div>
+                ) : null}
+                <div className="cooking-card-body">
+                  <span className="eyebrow">{item.meta}</span>
+                  <h3>{item.title}</h3>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -392,30 +435,35 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
           </div>
 
           <div className="steps-grid">
-            {product.sample.steps.map((step, idx) => (
-              <article
-                key={step.num}
-                className="step-card"
-                data-reveal
-                style={{ '--reveal-delay': `${idx * 80}ms` } as React.CSSProperties}
-              >
-                <div className="step-card-media">
-                  <ArtPlaceholder
-                    kind="step"
-                    ratio="4 / 3"
-                    src={step.src}
-                    product={product}
-                    stepNum={step.num}
-                    alt={step.title}
-                  />
-                </div>
-                <div className="step-card-body">
-                  <span className="stamp step-stamp">{step.num}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
-                </div>
-              </article>
-            ))}
+            {product.sample.steps.map((step, idx) => {
+              const showStepMedia = SITE_CONFIG.showPlaceholders || hasSrc(step.src);
+              return (
+                <article
+                  key={step.num}
+                  className="step-card"
+                  data-reveal
+                  style={{ '--reveal-delay': `${idx * 80}ms` } as React.CSSProperties}
+                >
+                  {showStepMedia ? (
+                    <div className="step-card-media">
+                      <ArtPlaceholder
+                        kind="step"
+                        ratio="4 / 3"
+                        src={step.src}
+                        product={product}
+                        stepNum={step.num}
+                        alt={step.title}
+                      />
+                    </div>
+                  ) : null}
+                  <div className="step-card-body">
+                    <span className="stamp step-stamp">{step.num}</span>
+                    <h3>{step.title}</h3>
+                    <p>{step.text}</p>
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
           <div className="steps-footer">

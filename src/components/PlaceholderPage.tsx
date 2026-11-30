@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { SITE_CONFIG, type BundleItem, type ProductItem } from '../config';
 import type { BagItem } from '../utils/catalog';
-import { CoverArt } from './CoverArt';
+import { CoverImage } from './CoverImage';
 import { ArrowIcon, BackArrowIcon } from './Icons';
 
 interface BundleDetailPageProps {
@@ -84,12 +84,9 @@ export const BundleDetailPage: React.FC<BundleDetailPageProps> = ({
             to={`/cookbooks/${book.slug}`}
             className="bundle-included-card"
           >
-            <CoverArt
-              title={book.title}
-              recipes={book.recipesCount}
-              plateVariant={book.plateVariant}
-              coverLines={book.coverLines}
-              coverSrc={book.coverSrc}
+            <CoverImage
+              product={book}
+              sizes="(max-width:760px) 45vw, 260px"
             />
             <strong>{book.title}</strong>
             <span>

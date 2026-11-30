@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { calculateBagSubtotal, type BagItem } from '../utils/catalog';
+import { SITE_CONFIG, type ProductItem } from '../config';
+import { calculateBagSubtotal, findProductBySlug, type BagItem } from '../utils/catalog';
 import { CoverArt } from './CoverArt';
+import { CoverImage } from './CoverImage';
 import { ArrowIcon, SteamingPotIcon } from './Icons';
 
 interface BagDrawerProps {
@@ -90,22 +92,74 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
           </div>
         ) : (
           <ul className="bag-line-items">
-            {items.map((item) => (
-              <li key={item.id} className="bag-line-item">
-                <div className="bag-item-thumb">
-                  <CoverArt
-                    title={item.title}
-                    recipes={item.recipes}
-                    plateVariant={item.plateVariant}
-                    coverSrc={item.coverSrc}
-                    decorative
-                  />
-                </div>
-                <div className="bag-item-details">
-                  <div className="bag-item-top">
-                    <span className="bag-item-title">{item.title}</span>
-                    <span className="bag-item-price">${item.price * item.quantity}</span>
-                  </div>
+            {items.map((item) => {
+              const bundle =
+                item.kind === 'bundle'
+                  ? SITE_CONFIG.bundles.find((b) => b.slug === item.slug)
+                  : undefined;
+              const bundleBooks = bundle
+                ? bundle.productSlugs
+                    .map((s) => findProductBySlug(SITE_CONFIG.products, s))
+                    .filter((p): p is ProductItem => Boolean(p))
+                : [];
+              const singleBook =
+                item.kind === 'product'
+                  ? findProductBySlug(SITE_CONFIG.products, item.slug)
+                  : null;
+              const isBundleRow = item.kind === 'bundle' && bundleBooks.length > 0;
+
+              return (
+                <li
+                  key={item.id}
+                  className={isBundleRow ? 'bag-line-item is-bundle' : 'bag-line-item'}
+                >
+                  {isBundleRow ? (
+                    <div
+                      className={
+                        bundle?.variant === 'whole'
+                          ? 'bag-bundle-thumbs is-whole'
+                          : 'bag-bundle-thumbs'
+                      }
+                      aria-hidden="true"
+                    >
+                      {bundleBooks.map((book) => (
+                        <div key={book.slug} className="bag-bundle-thumb-slot">
+                          <CoverImage
+                            product={book}
+                            variant="thumb360"
+                            className="bag-thumb-img"
+                            priority
+                            decorative
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bag-item-thumb">
+                      {singleBook ? (
+                        <CoverImage
+                          product={singleBook}
+                          variant="thumb360"
+                          className="bag-thumb-img"
+                          priority
+                          decorative
+                        />
+                      ) : (
+                        <CoverArt
+                          title={item.title}
+                          recipes={item.recipes}
+                          plateVariant={item.plateVariant}
+                          coverSrc={item.coverSrc}
+                          decorative
+                        />
+                      )}
+                    </div>
+                  )}
+                  <div className="bag-item-details">
+                    <div className="bag-item-top">
+                      <span className="bag-item-title">{item.title}</span>
+                      <span className="bag-item-price">${item.price * item.quantity}</span>
+                    </div>
                   <div className="bag-item-actions">
                     <button
                       type="button"
@@ -134,7 +188,8 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
                   </div>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

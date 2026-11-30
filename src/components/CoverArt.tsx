@@ -137,7 +137,6 @@ const PlateIllustration: React.FC<{ variant: PlateVariant }> = ({ variant }) => 
 
 export const CoverArt: React.FC<CoverArtProps> = ({
   title,
-  recipes,
   plateVariant,
   coverSrc,
   coverLines,
@@ -184,10 +183,6 @@ export const CoverArt: React.FC<CoverArtProps> = ({
         <div className="cover-art-plate-area" aria-hidden="true">
           <PlateIllustration variant={plateVariant} />
         </div>
-        <span className="cover-art-sticker" aria-hidden="true">
-          <span>{recipes}</span>
-          <small>recipes</small>
-        </span>
       </div>
     </div>
   );

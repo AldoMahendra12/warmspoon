@@ -104,7 +104,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({ onOpenPreview }) => 
                   </div>
                   <div className="phone-note-swaps">
                     <strong>Simple swaps</strong>
-                    <p>No fresh sage? Use crushed rosemary stems or finish with chives off heat.</p>
+                    <p>Out of fresh basil? Finish with finely chopped parsley or a pinch of oregano.</p>
                   </div>
                 </div>
               ) : null}

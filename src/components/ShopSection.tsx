@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG, type MoodFilter, type ProductItem } from '../config';
 import type { SortOrder } from '../utils/catalog';
-import { CoverArt } from './CoverArt';
+import { CoverImage } from './CoverImage';
 
 interface MoodChipsProps {
   moods: MoodFilter[];
@@ -69,17 +69,21 @@ export const ShelfCard: React.FC<ShelfCardProps> = ({
 }) => (
   <article className="shelf-card">
     <Link to={`/cookbooks/${product.slug}`} className="shelf-card-cover">
-      <CoverArt
-        title={product.title}
-        recipes={product.recipesCount}
-        plateVariant={product.plateVariant}
-        coverLines={product.coverLines}
-        coverSrc={product.coverSrc}
+      <CoverImage
+        product={product}
+        sizes="(max-width:760px) 34vw, 220px"
       />
     </Link>
 
     <div className="shelf-card-body">
-      <span className="mood-pill">{product.mood}</span>
+      <span className="mood-pill">
+        <span
+          className="mood-dot"
+          style={{ backgroundColor: product.accentColor }}
+          aria-hidden="true"
+        />
+        {product.mood}
+      </span>
       <h3 className="shelf-card-title">
         <Link to={`/cookbooks/${product.slug}`}>{product.title}</Link>
       </h3>
@@ -116,12 +120,9 @@ export const ShelfCard: React.FC<ShelfCardProps> = ({
 export const RelatedBookCard: React.FC<{ product: ProductItem }> = ({ product }) => (
   <article className="related-card" data-reveal>
     <Link to={`/cookbooks/${product.slug}`} className="related-card-cover">
-      <CoverArt
-        title={product.title}
-        recipes={product.recipesCount}
-        plateVariant={product.plateVariant}
-        coverLines={product.coverLines}
-        coverSrc={product.coverSrc}
+      <CoverImage
+        product={product}
+        sizes="(max-width:760px) 45vw, 300px"
       />
     </Link>
     <div className="related-card-meta">

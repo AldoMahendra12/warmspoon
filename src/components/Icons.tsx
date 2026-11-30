@@ -111,6 +111,24 @@ export const CurvedNoteArrow: React.FC<IconProps> = ({ className }) => (
   </svg>
 );
 
+export const HeroNoteArrow: React.FC<IconProps> = ({ className }) => (
+  <svg
+    className={className ? `hero-note-arrow ${className}` : 'hero-note-arrow'}
+    width="56"
+    height="46"
+    viewBox="0 0 56 46"
+    fill="none"
+    stroke="var(--navy)"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M46 40 C 22 40, 10 28, 14 8" />
+    <path d="M6 16 L14 7 L22 15" />
+  </svg>
+);
+
 export const SteamSquiggles: React.FC<IconProps> = ({ className }) => (
   <svg
     className={className}

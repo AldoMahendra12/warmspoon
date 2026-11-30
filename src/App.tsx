@@ -6,7 +6,7 @@ import { Bundles } from './components/Bundles';
 import { CookbookDetailPage } from './components/CookbookDetailPage';
 import { FAQ } from './components/FAQ';
 import { Footer } from './components/Footer';
-import { FounderNote } from './components/FounderNote';
+import { AboutNote } from './components/AboutNote';
 import { FreeBook } from './components/FreeBook';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -77,7 +77,7 @@ const HomePage: React.FC<{
       <PhonePreview onOpenPreview={(prod) => onOpenPreview(prod)} />
       <Bundles onAddBundleToBag={onAddBundleToBag} />
       <FreeBook onShowToast={onShowToast} />
-      <FounderNote />
+      <AboutNote />
       <FAQ />
     </>
   );
@@ -112,6 +112,12 @@ export function App() {
   useScrollReveal(location.pathname);
 
   useEffect(() => {
+    if (!cookbookMatch && !policyMatch) {
+      const ogImageMeta = document.querySelector('meta[property="og:image"]');
+      if (ogImageMeta) {
+        ogImageMeta.setAttribute('content', '/covers/twirl-and-spoon.webp');
+      }
+    }
     if (!cookbookMatch && !policyMatch && location.pathname === '/') {
       document.title = SITE_CONFIG.meta.defaultTitle;
       const descMeta = document.querySelector('meta[name="description"]');

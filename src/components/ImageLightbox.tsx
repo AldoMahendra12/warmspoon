@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ProductGalleryItem, ProductItem } from '../config';
 import { ArtPlaceholder } from './ArtPlaceholder';
+import { CoverImage } from './CoverImage';
 
 interface ImageLightboxProps {
   isOpen: boolean;
@@ -46,6 +47,8 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
       ? 'dish'
       : 'page-ingredients');
 
+  const isPoster = artKind === 'poster' && !item.src && Boolean(product.cover);
+
   return (
     <dialog
       ref={dialogRef}
@@ -79,15 +82,31 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
       </div>
 
       <div className="lightbox-canvas">
-        <div className={zoomed ? 'lightbox-media is-zoomed' : 'lightbox-media'}>
-          <ArtPlaceholder
-            kind={artKind}
-            src={item.src}
-            product={product}
-            title={item.kind === 'dish' ? item.caption : product.sample.title}
-            stepNums={item.stepNums}
-            alt={item.caption}
-          />
+        <div
+          className={[
+            'lightbox-media',
+            isPoster ? 'is-poster' : '',
+            zoomed ? 'is-zoomed' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          {isPoster ? (
+            <CoverImage
+              product={product}
+              variant="poster1080"
+              alt={item.caption}
+            />
+          ) : (
+            <ArtPlaceholder
+              kind={artKind}
+              src={item.src}
+              product={product}
+              title={item.kind === 'dish' ? item.caption : product.sample.title}
+              stepNums={item.stepNums}
+              alt={item.caption}
+            />
+          )}
         </div>
       </div>
     </dialog>
