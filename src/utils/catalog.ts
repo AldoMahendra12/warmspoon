@@ -78,16 +78,34 @@ export function validateFreeBookSubmission(
   }
 
   const trimmed = email.trim();
-  if (!trimmed) {
-    return { ok: false, error: 'Please enter your email address.' };
-  }
-
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailPattern.test(trimmed)) {
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!trimmed || trimmed.length > 254 || !emailPattern.test(trimmed)) {
     return { ok: false, error: 'Please enter a valid email address.' };
   }
 
   return { ok: true, normalizedEmail: trimmed };
+}
+
+/**
+ * Verify that a fetched cookbook PDF response is valid before triggering download.
+ */
+export function verifyPdfResponse(
+  ok: boolean,
+  status: number,
+  contentType: string | null,
+  blobSize: number
+): { ok: true } | { ok: false; reason: string } {
+  if (!ok) {
+    return { ok: false, reason: `status ${status}` };
+  }
+  const ct = (contentType ?? '').toLowerCase();
+  if (!ct.includes('application/pdf')) {
+    return { ok: false, reason: `content-type ${contentType || 'missing'}` };
+  }
+  if (blobSize <= 10_000) {
+    return { ok: false, reason: `size ${blobSize}` };
+  }
+  return { ok: true };
 }
 
 export function addToBag(items: BagItem[], nextItem: Omit<BagItem, 'quantity'>): BagItem[] {

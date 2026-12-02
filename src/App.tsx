@@ -313,6 +313,8 @@ export function App() {
       <PreviewModal
         isOpen={previewOpen}
         product={previewProduct}
+        bagItems={bagItems}
+        onAddToBag={handleAddProductToBag}
         onClose={() => setPreviewOpen(false)}
       />
 

@@ -102,7 +102,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
               kind={artKind}
               src={item.src}
               product={product}
-              title={item.kind === 'dish' ? item.caption : product.sample.title}
+              title={item.kind === 'dish' ? item.caption : product.legacySample.title}
               stepNums={item.stepNums}
               alt={item.caption}
             />

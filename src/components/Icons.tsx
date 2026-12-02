@@ -129,34 +129,6 @@ export const HeroNoteArrow: React.FC<IconProps> = ({ className }) => (
   </svg>
 );
 
-export const SteamSquiggles: React.FC<IconProps> = ({ className }) => (
-  <svg
-    className={className}
-    viewBox="0 0 92 48"
-    fill="none"
-    aria-hidden="true"
-  >
-    <path
-      d="M18 42c-4-7 4-13 0-21-3-6 2-11 4-15"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    />
-    <path
-      d="M46 44c-5-8 5-15 0-24-4-7 2-12 5-16"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    />
-    <path
-      d="M74 42c-4-7 4-13 0-21-3-6 2-11 4-15"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
 export const SteamingPotIcon: React.FC<IconProps> = ({ className }) => (
   <svg
     className={className ? `bag-empty-svg ${className}` : 'bag-empty-svg'}

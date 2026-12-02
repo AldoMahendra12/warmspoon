@@ -82,7 +82,7 @@ export const ArtPlaceholder: React.FC<ArtPlaceholderProps> = ({
     : { role: 'img' as const, 'aria-label': label };
 
   if (kind === 'page-ingredients') {
-    const recipeName = title ?? product.sample.title;
+    const recipeName = title ?? product.legacySample.title;
     return (
       <svg
         viewBox="0 0 1080 1350"

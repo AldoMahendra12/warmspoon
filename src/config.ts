@@ -68,6 +68,39 @@ export interface ProductSampleStep {
   src?: string;
 }
 
+export type SamplePageEasy =
+  | {
+      kind: 'ingredients';
+      eyebrow: string;
+      title: string;
+      tagline: string;
+      meta: string[];
+      items: Array<[string, string]>;
+      notes: Array<[string, string]>;
+    }
+  | {
+      kind: 'steps';
+      eyebrow: string;
+      title: string;
+      steps: Array<[string, string, string]>;
+      footerNote?: string;
+      tip?: [string, string];
+    };
+
+export interface ProductSamplePage {
+  id: string;
+  tab: string;
+  src: string;
+  src720?: string;
+  alt: string;
+  easy: SamplePageEasy;
+}
+
+export interface ProductSample {
+  recipeTitle: string;
+  pages: ProductSamplePage[];
+}
+
 export interface ProductItem {
   slug: string;
   title: string;
@@ -94,7 +127,10 @@ export interface ProductItem {
   about: string[];
   menu: [ProductMenuItem, ProductMenuItem, ProductMenuItem];
   recipes: string[];
-  sample: {
+  /** New visual sample modal pages (only set on featured sample cookbooks) */
+  sample?: ProductSample;
+  /** Inline sample steps/ingredients used by product detail pages and legacy preview modal */
+  legacySample: {
     title: string;
     subtitle: string;
     stats: [string, string, string];
@@ -144,6 +180,9 @@ export interface PolicyPageData {
 export const SITE_CONFIG = {
   /** Dev-only flag: set true to preview unfilled ArtPlaceholder cards & gallery items */
   showPlaceholders: false,
+
+  /** Set to true only after connecting an email service on the server */
+  subscribeEnabled: false,
 
   /** Default metadata */
   meta: {
@@ -272,19 +311,18 @@ export const SITE_CONFIG = {
     eyebrow: 'PEEK INSIDE',
     heading: 'See the page before you buy it.',
     paragraph:
-      'Every cookbook shows real pages: pictured ingredients, numbered steps and little notes for when things go sideways. Tap through and see how it feels in your kitchen.',
-    tabs: [
-      { id: 'ingredients', label: 'Ingredients' },
-      { id: 'steps', label: 'Steps' },
-      { id: 'notes', label: 'Notes' },
-    ] as const,
+      'Every cookbook shows real pages: pictured ingredients, numbered steps and little notes for when things go sideways. Open a sample page and see how it feels in your kitchen.',
     ctaLabel: 'Open a sample page',
     marginNote: 'real pages, not mockups',
-    sampleProductSlug: 'twirl-and-spoon',
+    productSlug: 'weeknight-warmers',
   },
 
   /** Free sampler (#free) */
   freeBook: {
+    pdf: {
+      href: '/downloads/pull-up-a-chair.pdf',
+      filename: 'Pull up a chair - Warmspoon.pdf',
+    },
     cover: {
       slug: 'pull-up-a-chair',
       title: 'Pull Up a Chair',
@@ -308,16 +346,23 @@ export const SITE_CONFIG = {
       'Meet Pull Up a Chair: five complete recipes from across the shelf, with pictured ingredients and drawn steps. A free PDF, yours to keep.',
     emailLabel: 'Your email',
     emailPlaceholder: 'you@example.com',
-    submitLabel: 'Send me the free cookbook',
-    consentPrefix:
-      'By signing up you will get the free cookbook plus the occasional Warmspoon recipe and offer. Unsubscribe anytime. ',
+    submitLabel: 'Get my free cookbook',
+    submittingLabel: 'Getting your cookbook…',
+    consentSubscribePrefix:
+      "By downloading you'll also get the occasional Warmspoon recipe and offer. Unsubscribe anytime. ",
+    consentInstantPrefix: 'Your download starts right away. No account needed. ',
     consentLinkLabel: 'Privacy',
     consentLinkHref: '/privacy',
     marginNote: 'psst, no spam, promise',
     recipesLinkLabel: 'See what is inside',
     recipesLinkHref: '/free-cookbook',
-    successHeading: 'Check your inbox!',
-    successBody: 'Pull Up a Chair is on its way.',
+    successHeading: 'Your cookbook is ready!',
+    successBody:
+      "Your download should start automatically. If it doesn't, use the button below.",
+    fallbackCtaLabel: 'Download Pull Up a Chair (PDF)',
+    iphoneNote:
+      'On iPhone the PDF may open in your browser. Tap Share, then Save to Files.',
+    resetLabel: 'Use a different email',
     recipes: [
       'Garlic Chili Spaghetti',
       'Chicken Pita with Garlic Yogurt',
@@ -351,9 +396,14 @@ export const SITE_CONFIG = {
           'It is a digital cookbook: one PDF per title. Nothing is shipped, and there is no account or subscription.',
       },
       {
+        question: 'How do I get the free cookbook?',
+        answer:
+          'Enter your email and the PDF downloads right away. Save it to your device so you can cook offline.',
+      },
+      {
         question: 'How do I get my PDFs?',
         answer:
-          'Right after payment you can download them from your order page. We also email a link so you can come back to them anytime.',
+          'Right after payment you can download them directly from your order page and save them to your device anytime.',
       },
       {
         question: 'Can I read it on my phone or print it?',
@@ -524,7 +574,7 @@ export const SITE_CONFIG = {
         'Garlic Butter Clam Vermicelli',
         'Crisp Zucchini Ribbon Pasta',
       ],
-      sample: {
+      legacySample: {
         title: 'Slow Tomato Basil Spaghetti',
         subtitle: 'Jammy crushed tomatoes, sweet simmered garlic, torn basil, and glossy pasta water.',
         stats: ['30 MIN', 'SERVES 2', 'ONE PAN + POT'],
@@ -637,6 +687,107 @@ export const SITE_CONFIG = {
         'Pan-Seared Halloumi & Greens',
       ],
       sample: {
+        recipeTitle: 'Sheet-Pan Sausage & Peppers',
+        pages: [
+          {
+            id: 'ingredients',
+            tab: 'Ingredients',
+            src: '/assets/aistudio/sample-ingredients_707e4bc8.webp',
+            alt: 'Ingredients page of Sheet-Pan Sausage & Peppers, from Weeknight Warmers',
+            easy: {
+              kind: 'ingredients',
+              eyebrow: '02 / One tray, done',
+              title: 'Sheet-Pan Sausage & Peppers',
+              tagline: 'One tray. Big flavor. Almost no dishes.',
+              meta: ['Serves 2', '~670 kcal / serving', '35 min total'],
+              items: [
+                ['Italian sausage links, raw', '3 links, 10 oz (280 g)'],
+                ['Bell peppers, red and yellow', '2 medium, 10 oz (300 g)'],
+                ['Red onion', '1 medium, 5 oz (150 g)'],
+                ['Garlic, peeled', '4 whole cloves'],
+                ['Olive oil, divided', '1 1/2 tbsp (22 ml)'],
+                ['Dried Italian seasoning', '1 tsp'],
+                ['Balsamic vinegar', '1 tbsp (15 ml)'],
+                ['Parsley, chopped', '2 tbsp'],
+                ['Fine salt & black pepper', '1/4 tsp, then to taste'],
+              ],
+              notes: [
+                [
+                  "You'll use",
+                  'Large rimmed sheet pan, parchment, tongs, thermometer, clean plate',
+                ],
+                [
+                  'Allergens',
+                  'No major allergens in listed ingredients; check the sausage label, as some contain wheat, milk or soy',
+                ],
+                ['Nutrition', 'Calories are estimated per serving.'],
+              ],
+            },
+          },
+          {
+            id: 'steps-1',
+            tab: 'Steps 1–3',
+            src: '/assets/aistudio/sample-steps-1_3a3cab03.webp',
+            alt: 'Steps 1 to 3 of Sheet-Pan Sausage & Peppers, from Weeknight Warmers',
+            easy: {
+              kind: 'steps',
+              eyebrow: "02 / Let's cook / 1 of 2",
+              title: 'Sheet-Pan Sausage & Peppers',
+              steps: [
+                [
+                  '1',
+                  'Heat the oven',
+                  'Heat the oven to 425°F (220°C). Line a large rimmed sheet pan with parchment rated for that temperature. Cut the peppers into 1-inch (2.5 cm) strips and the onion into wedges.',
+                ],
+                [
+                  '2',
+                  'Season the vegetables',
+                  'Toss the peppers, onion and whole garlic on the pan with 1 tbsp oil, the Italian seasoning, the salt and a few grinds of pepper. Spread into one layer, leaving gaps for the sausage.',
+                ],
+                [
+                  '3',
+                  'Add the sausage',
+                  'Rub the sausages with the remaining 1/2 tbsp oil and nestle them between the vegetables. Wash your hands and anything that touched the raw sausage.',
+                ],
+              ],
+              footerNote: 'Keep going: steps 4–6 next.',
+            },
+          },
+          {
+            id: 'steps-2',
+            tab: 'Steps 4–6',
+            src: '/assets/aistudio/sample-steps-2_93bf7e5b.webp',
+            alt: 'Steps 4 to 6 of Sheet-Pan Sausage & Peppers, from Weeknight Warmers',
+            easy: {
+              kind: 'steps',
+              eyebrow: "02 / Let's cook / 2 of 2",
+              title: 'Sheet-Pan Sausage & Peppers',
+              steps: [
+                [
+                  '4',
+                  'Roast until ready',
+                  'Roast for 22 to 28 minutes, turning the sausages and stirring the vegetables halfway through. Check the thickest part of each sausage with a clean thermometer: pork must reach 160°F (71°C), chicken or turkey 165°F (74°C). Keep roasting if needed.',
+                ],
+                [
+                  '5',
+                  'Finish with balsamic',
+                  'Move the sausages to a clean plate and rest for 3 minutes. Drizzle the balsamic over the hot vegetables and toss, scraping up any browned bits from the pan.',
+                ],
+                [
+                  '6',
+                  'Serve',
+                  'Slice the sausages on the diagonal. Divide the vegetables and sausage between two plates, spoon over the pan juices and sprinkle with parsley.',
+                ],
+              ],
+              tip: [
+                'A warm tip',
+                'Crowded vegetables steam instead of roast. Use your largest sheet pan and keep everything in a single layer with a little space between.',
+              ],
+            },
+          },
+        ],
+      },
+      legacySample: {
         title: 'Sausage & Pepper Sheet-Pan Bake',
         subtitle: 'Blistered bell peppers, crisp sliced potatoes, and juicy sausages roasted together on one pan.',
         stats: ['40 MIN', 'SERVES 2', 'ONE SHEET PAN'],
@@ -742,7 +893,7 @@ export const SITE_CONFIG = {
         'Seared Scallop Bean Mash',
         'Maple Greek Yogurt Dip',
       ],
-      sample: {
+      legacySample: {
         title: 'Chicken Pita with Garlic Yogurt',
         subtitle: 'Warm charred pitas folded around spiced tender chicken, cool cucumber, and garlicky yogurt.',
         stats: ['25 MIN', 'SERVES 2', 'ONE SKILLET'],
@@ -842,7 +993,7 @@ export const SITE_CONFIG = {
         'Caper Butter Pan Trout',
         'Warm Brioche Garlic Bread',
       ],
-      sample: {
+      legacySample: {
         title: 'Garlic Herb Butter Steak',
         subtitle: 'Crackling salted crust basted with foaming thyme and smashed garlic butter.',
         stats: ['35 MIN', 'SERVES 2', 'CAST IRON'],
@@ -944,7 +1095,7 @@ export const SITE_CONFIG = {
         'Wasabi Mayo Drizzle',
         'Toasted Black Sesame Rice',
       ],
-      sample: {
+      legacySample: {
         title: 'Cucumber Avocado Rolls',
         subtitle: 'Fluffy vinegared rice tucked around crisp cucumber batons and creamy avocado.',
         stats: ['50 MIN', 'MAKES 2 ROLLS', 'ONE MAT'],
@@ -1051,7 +1202,7 @@ export const SITE_CONFIG = {
         'Watermelon Mint Crush',
         'Vanilla Tahini Cloud',
       ],
-      sample: {
+      legacySample: {
         title: 'Mango Sunrise',
         subtitle: 'Velvety frozen mango spun with cold milk, vanilla yogurt, mint, and a squeeze of lime.',
         stats: ['5 MIN', '1 GLASS', 'BLENDER'],
@@ -1157,7 +1308,7 @@ export const SITE_CONFIG = {
         'Peanut Butter Fork Cookies',
         'Vanilla Bean Rice Pudding',
       ],
-      sample: {
+      legacySample: {
         title: 'Salted Chocolate Chunk Cookies',
         subtitle: 'Crisp toasted edges, melty dark chocolate puddles, and flaky sea salt on top.',
         stats: ['50 MIN', 'MAKES 6', 'ONE BOWL'],
@@ -1231,8 +1382,8 @@ export const SITE_CONFIG = {
         'Your email belongs in your inbox, not everywhere else. Here is the short version of how Warmspoon handles your details.',
       sections: [
         {
-          heading: 'Free sampler emails',
-          body: 'When you ask for Pull Up a Chair, we use your email address to send the sampler PDF and occasional new Warmspoon recipes or cookbook notes.',
+          heading: 'Free sampler downloads',
+          body: 'Pull Up a Chair downloads immediately in your browser—never gated behind an inbox confirmation. When email updates are enabled, your email address is only used for occasional Warmspoon recipes or cookbook notes.',
         },
         {
           heading: 'Easy unsubscribe',
@@ -1296,7 +1447,7 @@ export const SITE_CONFIG = {
         },
         {
           heading: 'Yours to keep',
-          body: 'Drop your email in the free sampler box on the homepage to get the five-recipe PDF immediately with no subscription attached.',
+          body: 'Enter your email in the free sampler box on the homepage and the five-recipe PDF downloads immediately with no subscription attached.',
         },
       ],
       cta: {

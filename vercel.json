@@ -1,0 +1,23 @@
+{
+  "headers": [
+    {
+      "source": "/downloads/(.*)\\.pdf",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/pdf"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!api/|downloads/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

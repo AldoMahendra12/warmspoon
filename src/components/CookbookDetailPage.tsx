@@ -175,7 +175,7 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
                           kind={thumbKind}
                           src={item.src}
                           product={product}
-                          title={product.sample.title}
+                          title={product.legacySample.title}
                           stepNums={item.stepNums}
                           decorative
                         />
@@ -209,7 +209,7 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
                   title={
                     selectedImage.kind === 'dish'
                       ? selectedImage.caption
-                      : product.sample.title
+                      : product.legacySample.title
                   }
                   stepNums={selectedImage.stepNums}
                   alt={selectedImage.caption}
@@ -431,11 +431,11 @@ export const CookbookDetailPage: React.FC<CookbookDetailPageProps> = ({
         <div className="wrap">
           <div className="steps-head" data-reveal>
             <span className="eyebrow steps-eyebrow">A SAMPLE, STEP BY STEP</span>
-            <h2>{product.sample.title}</h2>
+            <h2>{product.legacySample.title}</h2>
           </div>
 
           <div className="steps-grid">
-            {product.sample.steps.map((step, idx) => {
+            {product.legacySample.steps.map((step, idx) => {
               const showStepMedia = SITE_CONFIG.showPlaceholders || hasSrc(step.src);
               return (
                 <article

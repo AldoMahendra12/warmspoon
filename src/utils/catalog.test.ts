@@ -12,6 +12,7 @@ import {
   removeFromBag,
   updateBagQuantity,
   validateFreeBookSubmission,
+  verifyPdfResponse,
 } from './catalog';
 
 test('filterAndSortProducts returns all 7 products in default order with real WebP covers', () => {
@@ -99,8 +100,11 @@ test('validateFreeBookSubmission rejects empty, invalid, and honeypot inputs', (
   }
 });
 
-test('freeBook and freeCookbook page use Pull Up a Chair (5 recipes) with WebP cover', () => {
-  const { freeBook, pages } = SITE_CONFIG;
+test('freeBook and freeCookbook page use Pull Up a Chair (5 recipes) with WebP cover and PDF config', () => {
+  const { freeBook, pages, subscribeEnabled } = SITE_CONFIG;
+  assert.equal(subscribeEnabled, false);
+  assert.equal(freeBook.pdf.href, '/downloads/pull-up-a-chair.pdf');
+  assert.equal(freeBook.pdf.filename, 'Pull up a chair - Warmspoon.pdf');
   assert.equal(freeBook.cover.title, 'Pull Up a Chair');
   assert.equal(freeBook.cover.slug, 'pull-up-a-chair');
   assert.equal(freeBook.cover.recipesCount, 5);
@@ -146,4 +150,41 @@ test('bag helpers add, enforce single-copy unique add, decrement, remove, and co
   bag = removeFromBag(bag, sample.id);
   assert.equal(countBagItems(bag), 0);
   assert.equal(calculateBagSubtotal(bag), 0);
+});
+
+test('peekSection points to weeknight-warmers and only weeknight-warmers has visual sample pages', () => {
+  assert.equal(SITE_CONFIG.peekSection.productSlug, 'weeknight-warmers');
+  const ww = findProductBySlug(SITE_CONFIG.products, 'weeknight-warmers');
+  assert.ok(ww?.sample);
+  assert.equal(ww.sample.recipeTitle, 'Sheet-Pan Sausage & Peppers');
+  assert.equal(ww.sample.pages.length, 3);
+  assert.deepEqual(
+    ww.sample.pages.map((p) => p.tab),
+    ['Ingredients', 'Steps 1–3', 'Steps 4–6']
+  );
+
+  for (const product of SITE_CONFIG.products) {
+    if (product.slug !== 'weeknight-warmers') {
+      assert.equal(product.sample, undefined);
+    }
+    assert.ok(product.legacySample.steps.length === 3);
+  }
+});
+
+test('verifyPdfResponse rejects bad status, non-pdf content-type, and small blobs, and accepts valid PDFs', () => {
+  assert.deepEqual(verifyPdfResponse(false, 404, 'application/pdf', 500_000), {
+    ok: false,
+    reason: 'status 404',
+  });
+  assert.deepEqual(verifyPdfResponse(true, 200, 'text/html; charset=utf-8', 500_000), {
+    ok: false,
+    reason: 'content-type text/html; charset=utf-8',
+  });
+  assert.deepEqual(verifyPdfResponse(true, 200, 'application/pdf', 9_999), {
+    ok: false,
+    reason: 'size 9999',
+  });
+  assert.deepEqual(verifyPdfResponse(true, 200, 'application/pdf', 2_181_285), {
+    ok: true,
+  });
 });
