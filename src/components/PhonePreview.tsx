@@ -1,6 +1,6 @@
 import React from 'react';
 import { SITE_CONFIG, type ProductItem } from '../config';
-import { ArrowIcon, CurvedNoteArrow } from './Icons';
+import { ArrowIcon, CurvedNoteArrow, UpNoteArrow } from './Icons';
 import { SamplePageImage } from './SamplePageImage';
 
 interface PhonePreviewProps {
@@ -61,7 +61,8 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({ onOpenPreview }) => 
             </button>
 
             <div className="peek-note-wrap" aria-hidden="true">
-              <CurvedNoteArrow />
+              <CurvedNoteArrow className="peek-note-arrow-side" />
+              <UpNoteArrow className="peek-note-arrow-up" />
               <span className="margin-note peek-margin-note">{marginNote}</span>
             </div>
           </div>

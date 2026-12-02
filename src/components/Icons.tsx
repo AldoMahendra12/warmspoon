@@ -129,6 +129,24 @@ export const HeroNoteArrow: React.FC<IconProps> = ({ className }) => (
   </svg>
 );
 
+export const UpNoteArrow: React.FC<IconProps> = ({ className }) => (
+  <svg
+    className={className ? `up-note-arrow ${className}` : 'up-note-arrow'}
+    width="56"
+    height="46"
+    viewBox="0 0 56 46"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M46 40 C 22 40, 10 28, 14 8" />
+    <path d="M6 16 L14 7 L22 15" />
+  </svg>
+);
+
 export const SteamingPotIcon: React.FC<IconProps> = ({ className }) => (
   <svg
     className={className ? `bag-empty-svg ${className}` : 'bag-empty-svg'}
