@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Route, Routes, useLocation, useMatch } from 'react-router-dom';
 import { AnnounceBar } from './components/AnnounceBar';
 import { BagDrawer } from './components/BagDrawer';
 import { Bundles } from './components/Bundles';
+import { CheckoutStatusPage } from './components/CheckoutStatusPage';
 import { CookbookDetailPage } from './components/CookbookDetailPage';
 import { FAQ } from './components/FAQ';
 import { Footer } from './components/Footer';
@@ -88,6 +89,8 @@ export function App() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('default');
   const [bagItems, setBagItems] = useState<BagItem[]>([]);
   const [bagOpen, setBagOpen] = useState(false);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<ProductItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -215,16 +218,78 @@ export function App() {
   };
 
   const handleUpdateQuantity = (id: string, delta: number) => {
+    setCheckoutError(null);
     setBagItems((prev) => updateBagQuantity(prev, id, delta));
   };
 
   const handleRemoveItem = (id: string) => {
+    setCheckoutError(null);
     setBagItems((prev) => removeFromBag(prev, id));
   };
 
-  const handleCheckoutPreview = () => {
+  const handleCloseBag = () => {
+    setCheckoutError(null);
     setBagOpen(false);
-    showToast('Checkout preview — your PDFs stay in your bag.');
+  };
+
+  const handlePaymentSucceeded = useCallback(() => {
+    setBagItems([]);
+  }, []);
+
+  const handleCheckout = async () => {
+    if (isCheckingOut || bagItems.length === 0) return;
+
+    setIsCheckingOut(true);
+    setCheckoutError(null);
+
+    try {
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        // Send only catalog IDs; prices and quantities are strictly enforced server-side.
+        body: JSON.stringify({
+          items: bagItems.map((item) => ({ id: item.id })),
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        checkoutUrl?: string;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setCheckoutError(
+          data.error || 'Could not start checkout right now. Please try again.',
+        );
+        return;
+      }
+
+      if (typeof data.checkoutUrl !== 'string') {
+        setCheckoutError('Could not start checkout right now. Please try again.');
+        return;
+      }
+
+      let safeUrl: URL;
+      try {
+        safeUrl = new URL(data.checkoutUrl);
+      } catch {
+        setCheckoutError('Received an invalid checkout link. Please try again.');
+        return;
+      }
+
+      if (safeUrl.protocol !== 'https:') {
+        setCheckoutError('Received an invalid checkout link. Please try again.');
+        return;
+      }
+
+      window.location.assign(safeUrl.toString());
+    } catch {
+      setCheckoutError(
+        'Network error while starting checkout. Please check your connection and try again.',
+      );
+    } finally {
+      setIsCheckingOut(false);
+    }
   };
 
   const bagCount = useMemo(() => countBagItems(bagItems), [bagItems]);
@@ -236,7 +301,13 @@ export function App() {
       </a>
 
       <AnnounceBar />
-      <Header bagCount={bagCount} onOpenBag={() => setBagOpen(true)} />
+      <Header
+        bagCount={bagCount}
+        onOpenBag={() => {
+          setCheckoutError(null);
+          setBagOpen(true);
+        }}
+      />
 
       <main
         id="main"
@@ -295,6 +366,19 @@ export function App() {
             path="/preview-details"
             element={<PolicyPage page={SITE_CONFIG.pages.previewDetails} />}
           />
+          <Route
+            path="/checkout/success"
+            element={
+              <CheckoutStatusPage
+                variant="success"
+                onPaymentSucceeded={handlePaymentSucceeded}
+              />
+            }
+          />
+          <Route
+            path="/checkout/cancel"
+            element={<CheckoutStatusPage variant="cancel" />}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
@@ -304,10 +388,12 @@ export function App() {
       <BagDrawer
         isOpen={bagOpen}
         items={bagItems}
-        onClose={() => setBagOpen(false)}
+        onClose={handleCloseBag}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
-        onCheckoutPreview={handleCheckoutPreview}
+        onCheckout={handleCheckout}
+        isCheckingOut={isCheckingOut}
+        checkoutError={checkoutError}
       />
 
       <PreviewModal

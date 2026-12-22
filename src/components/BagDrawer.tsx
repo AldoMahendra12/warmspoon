@@ -12,7 +12,9 @@ interface BagDrawerProps {
   onClose: () => void;
   onUpdateQuantity: (id: string, delta: number) => void;
   onRemoveItem: (id: string) => void;
-  onCheckoutPreview: () => void;
+  onCheckout: () => void;
+  isCheckingOut?: boolean;
+  checkoutError?: string | null;
 }
 
 export const BagDrawer: React.FC<BagDrawerProps> = ({
@@ -21,7 +23,9 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
   onClose,
   onUpdateQuantity,
   onRemoveItem,
-  onCheckoutPreview,
+  onCheckout,
+  isCheckingOut = false,
+  checkoutError = null,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const navigate = useNavigate();
@@ -200,12 +204,18 @@ export const BagDrawer: React.FC<BagDrawerProps> = ({
             <span>Subtotal</span>
             <strong>${subtotal}</strong>
           </div>
+          {checkoutError ? (
+            <p className="free-status" role="alert">
+              {checkoutError}
+            </p>
+          ) : null}
           <button
             type="button"
             className="btn wide"
-            onClick={onCheckoutPreview}
+            onClick={onCheckout}
+            disabled={isCheckingOut}
           >
-            Checkout (preview)
+            {isCheckingOut ? 'Starting checkout…' : 'Checkout'}
           </button>
         </div>
       ) : null}
